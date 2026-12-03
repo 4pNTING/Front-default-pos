@@ -1,34 +1,87 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+
+// MUI Imports
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import Breadcrumbs from "@mui/material/Breadcrumbs";
+
+// Vuexy Components
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+import CustomTextField from "@core/components/mui/TextField";
+
+// Types
 import { DateRangePreset } from "../../type/reportType";
 
 interface ReportHeaderProps {
   lang: string;
+  dictionary: any;
+  totalCount: number;
   datePreset: DateRangePreset;
   setDatePreset: (preset: DateRangePreset) => void;
   customStartDate: string;
   setCustomStartDate: (val: string) => void;
   customEndDate: string;
   setCustomEndDate: (val: string) => void;
-  onRefresh: () => void;
   onExportCsv: () => void;
-  loading: boolean;
 }
 
 export const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
   lang,
+  dictionary: dic,
+  totalCount,
   datePreset,
   setDatePreset,
   customStartDate,
   setCustomStartDate,
   customEndDate,
   setCustomEndDate,
-  onRefresh,
   onExportCsv,
-  loading,
 }) => {
   const isLao = lang.startsWith("la");
+
+  const getHomeLabel = (): string => {
+    if (dic?.pageBreadcrumbs?.homePage) {
+      return dic.pageBreadcrumbs.homePage;
+    }
+    if (isLao) {
+      return "ໜ້າຫຼັກ";
+    }
+    return "หน้าหลัก";
+  };
+
+  const getTitle = (): string => {
+    if (isLao) {
+      return "ລາຍງານຍອດຂາຍ & ປະຫວັດບິນ";
+    }
+    return "Sales & Order Reports";
+  };
+
+  const getSubtitle = (): string => {
+    if (isLao) {
+      return "ສະຫຼຸບລວມຍອດຂາຍ, ວິເຄາະເມນູຂາຍດີ ແລະ ປະຫວັດບິນທັງໝົດ";
+    }
+    return "Comprehensive sales analytics, revenue metrics, and order history";
+  };
+
+  const getCountLabel = (): string => {
+    if (isLao) {
+      return `${totalCount} ບິນ`;
+    }
+    return `${totalCount} orders`;
+  };
+
+  const getExportLabel = (): string => {
+    if (isLao) {
+      return "ສົ່ງອອກ CSV (Excel)";
+    }
+    return "Export CSV";
+  };
 
   const getPresetLabel = (preset: DateRangePreset): string => {
     if (preset === "today") {
@@ -46,93 +99,126 @@ export const ReportHeaderComponent: React.FC<ReportHeaderProps> = ({
     if (preset === "all") {
       return isLao ? "ທັງໝົດ" : "All Time";
     }
-    return isLao ? "ກຳນົດເອງ" : "Custom";
+    return isLao ? "ກຳນົດເອງ" : "Custom Range";
+  };
+
+  const getPresetIcon = (preset: DateRangePreset): string => {
+    if (preset === "today") return "tabler-calendar-event";
+    if (preset === "yesterday") return "tabler-calendar-minus";
+    if (preset === "week") return "tabler-calendar-week";
+    if (preset === "month") return "tabler-calendar-month";
+    if (preset === "all") return "tabler-infinity";
+    return "tabler-calendar-stats";
+  };
+
+  const getPresetVariant = (preset: DateRangePreset): "contained" | "tonal" => {
+    if (datePreset === preset) {
+      return "contained";
+    }
+    return "tonal";
+  };
+
+  const getPresetColor = (preset: DateRangePreset): "primary" | "secondary" => {
+    if (datePreset === preset) {
+      return "primary";
+    }
+    return "secondary";
   };
 
   const presets: DateRangePreset[] = ["today", "yesterday", "week", "month", "all", "custom"];
 
   return (
-    <div className="bg-white dark:bg-gray-850 p-4 sm:p-5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xs space-y-4">
-      {/* Top row: Title, Subtitle, Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#0A3981] to-[#2F57AB] text-white flex items-center justify-center shadow-sm">
-              <i className="tabler-chart-histogram text-xl" />
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-5">
+        {/* Top Row: Breadcrumbs, Title, Export Action */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <Breadcrumbs separator={<span style={{ margin: "0 8px" }}>›</span>} aria-label="breadcrumb">
+              <Link className="text-textSecondary hover:underline hover:underline-offset-1 text-sm" href={`/${lang}`}>
+                {getHomeLabel()}
+              </Link>
+              <Typography color="text.primary" className="font-semibold text-sm">
+                {getTitle()}
+              </Typography>
+            </Breadcrumbs>
+
+            <div className="flex items-center gap-3">
+              <CustomAvatar skin="light" variant="rounded" color="primary" size={46}>
+                <i className="tabler-chart-histogram text-[26px]" />
+              </CustomAvatar>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Typography variant="h4" className="font-bold">
+                    {getTitle()}
+                  </Typography>
+                  <CustomChip
+                    round="true"
+                    size="small"
+                    variant="tonal"
+                    color="primary"
+                    icon={<i className="tabler-receipt text-xs" />}
+                    label={getCountLabel()}
+                  />
+                </div>
+                <Typography variant="body2" color="text.secondary">
+                  {getSubtitle()}
+                </Typography>
+              </div>
             </div>
-            <div>
-              <h2 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white leading-tight">
-                {isLao ? "ລາຍງານຍອດຂາຍ & ປະຫວັດບິນ" : "Sales & Order Reports"}
-              </h2>
-              <p className="text-xs text-gray-400 mt-0.5">
-                {isLao
-                  ? "ສະຫຼຸບລວມຍອດຂາຍ, ວິເຄາະສິນຄ້າຂາຍດີ ແລະ ປະຫວັດບິນທັງໝົດ"
-                  : "Comprehensive sales analytics, revenue metrics, and order history"}
-              </p>
-            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-start md:self-auto">
+            <Button
+              variant="contained"
+              color="success"
+              onClick={onExportCsv}
+              startIcon={<i className="tabler-file-spreadsheet" />}
+            >
+              {getExportLabel()}
+            </Button>
           </div>
         </div>
 
-        {/* Action Buttons: Export CSV */}
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <button
-            onClick={onExportCsv}
-            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm"
-            title={isLao ? "ດາວໂຫຼດໄຟລ໌ Excel / CSV" : "Export to CSV"}
-          >
-            <i className="tabler-file-spreadsheet text-base" />
-            <span>{isLao ? "ສົ່ງອອກ CSV (Excel)" : "Export CSV"}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Bottom row: Date Range Pills & Custom Date Selectors */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-gray-100 dark:border-gray-800">
-        {/* Preset Range Buttons */}
-        <div className="inline-flex flex-wrap p-1 rounded-xl bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 gap-1 text-xs font-medium">
-          {presets.map((preset) => {
-            const isActive = datePreset === preset;
-            return (
-              <button
+        {/* Bottom Row: Date Range Presets & Custom Range Pickers */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 border-t border-divider">
+          <div className="flex items-center gap-2 flex-wrap">
+            {presets.map((preset) => (
+              <Button
                 key={preset}
+                size="small"
+                variant={getPresetVariant(preset)}
+                color={getPresetColor(preset)}
                 onClick={() => setDatePreset(preset)}
-                className={`px-3 py-1.5 rounded-lg transition-all ${
-                  isActive
-                    ? "bg-[#2F57AB] text-white shadow-2xs font-semibold"
-                    : "text-gray-600 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white"
-                }`}
+                startIcon={<i className={getPresetIcon(preset)} />}
               >
                 {getPresetLabel(preset)}
-              </button>
-            );
-          })}
-        </div>
+              </Button>
+            ))}
+          </div>
 
-        {/* Custom Date Pickers (Shown if preset === 'custom') */}
-        {datePreset === "custom" && (
-          <div className="flex items-center gap-2 text-xs flex-wrap">
-            <div className="flex items-center gap-1.5">
-              <span className="text-gray-500 font-medium">{isLao ? "ເລີ່ມ:" : "From:"}</span>
-              <input
+          {datePreset === "custom" && (
+            <div className="flex items-center gap-3 flex-wrap">
+              <CustomTextField
                 type="date"
+                size="small"
+                label={isLao ? "ວັນທີເລີ່ມຕົ້ນ" : "From Date"}
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 text-xs outline-none focus:border-[#2F57AB]"
+                InputLabelProps={{ shrink: true }}
               />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-gray-500 font-medium">{isLao ? "ຫາ:" : "To:"}</span>
-              <input
+              <CustomTextField
                 type="date"
+                size="small"
+                label={isLao ? "ຫາວັນທີ" : "To Date"}
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className="px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900 text-gray-800 dark:text-gray-200 text-xs outline-none focus:border-[#2F57AB]"
+                InputLabelProps={{ shrink: true }}
               />
             </div>
-          </div>
-        )}
-      </div>
-    </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

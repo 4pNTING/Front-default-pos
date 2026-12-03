@@ -2,21 +2,30 @@
 
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { useLazyQuery } from "@apollo/client";
+
+// MUI Imports
+import Grid from "@mui/material/Grid";
+import CircularProgress from "@mui/material/CircularProgress";
+import Typography from "@mui/material/Typography";
+
+// GraphQL Queries
 import { LOAD_ORDER } from "@/gql/queries/order";
 import { LOAD_TABLE } from "@/gql/queries/table";
 import { LOAD_ZONE } from "@/gql/queries/zone";
-import { LOAD_CATEGORY } from "@/gql/queries/category";
-import { LOAD_MENU_ITEM } from "@/gql/queries/menuItem";
-import { OrderType, POSTableType } from "@/views/pos/type/posType";
+
+// Types & Utils
+import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
 import {
   ReportListProps,
   DateRangePreset,
+  OrderStatusFilter,
   ReportSummaryType,
   TopSellingItemType,
   PrintableReceiptModalData,
 } from "../type/reportType";
 import { ToastService } from "@/utils/toastService";
 
+// Components
 import ReportHeaderComponent from "./components/reportHeader.component";
 import ReportSummaryCardsComponent from "./components/reportSummaryCards.component";
 import ReportBreakdownCardsComponent from "./components/reportBreakdownCards.component";
@@ -29,7 +38,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
   const isLao = lang.startsWith("la");
 
   // State
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [allOrders, setAllOrders] = useState<OrderType[]>([]);
   const [tables, setTables] = useState<POSTableType[]>([]);
   const [zones, setZones] = useState<Array<{ _id: string; name: string }>>([]);
@@ -40,7 +49,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
   const [customEndDate, setCustomEndDate] = useState("");
   const [searchKeyword, setSearchKeyword] = useState("");
   const [selectedTableFilter, setSelectedTableFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState<"paid" | "cancelled" | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<OrderStatusFilter>("all");
 
   // Modals
   const [viewingOrder, setViewingOrder] = useState<OrderType | null>(null);
@@ -158,6 +167,20 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     [datePreset, customStartDate, customEndDate]
   );
 
+  const isPaidStatus = (status: string): boolean => {
+    return status === IPosOrderStatus.paid || status === IPosOrderStatus.completed;
+  };
+
+  const isActiveStatus = (status: string): boolean => {
+    return (
+      status === IPosOrderStatus.pending ||
+      status === IPosOrderStatus.confirmed ||
+      status === IPosOrderStatus.preparing ||
+      status === IPosOrderStatus.cooking ||
+      status === IPosOrderStatus.served
+    );
+  };
+
   // Filtered Orders
   const filteredOrders = useMemo(() => {
     return allOrders.filter((order) => {
@@ -167,10 +190,13 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
       }
 
       // 2. Status filter
-      if (statusFilter === "paid" && order.status !== "paid") {
+      if (statusFilter === "paid" && !isPaidStatus(order.status)) {
         return false;
       }
-      if (statusFilter === "cancelled" && order.status !== "cancelled") {
+      if (statusFilter === "active" && !isActiveStatus(order.status)) {
+        return false;
+      }
+      if (statusFilter === "cancelled" && order.status !== IPosOrderStatus.cancelled) {
         return false;
       }
 
@@ -197,8 +223,9 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
 
   // Metrics Summary
   const summary: ReportSummaryType = useMemo(() => {
-    const paidOrders = filteredOrders.filter((o) => o.status === "paid");
-    const cancelledOrders = filteredOrders.filter((o) => o.status === "cancelled");
+    const paidOrders = filteredOrders.filter((o) => isPaidStatus(o.status));
+    const activeOrders = filteredOrders.filter((o) => isActiveStatus(o.status));
+    const cancelledOrders = filteredOrders.filter((o) => o.status === IPosOrderStatus.cancelled);
 
     const totalRevenue = paidOrders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     const totalDiscount = paidOrders.reduce((sum, o) => sum + (Number(o.discount) || 0), 0);
@@ -211,6 +238,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
       totalOrdersCount: filteredOrders.length,
       avgOrderValue,
       paidOrdersCount: paidCount,
+      activeOrdersCount: activeOrders.length,
       cancelledOrdersCount: cancelledOrders.length,
     };
   }, [filteredOrders]);
@@ -220,7 +248,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     const itemMap = new Map<string, { name: string; quantity: number; revenue: number }>();
 
     filteredOrders
-      .filter((o) => o.status === "paid")
+      .filter((o) => isPaidStatus(o.status))
       .forEach((order) => {
         (order.items || []).forEach((item) => {
           const key = item.menuItemId || item.menuItemName;
@@ -274,7 +302,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
       subTotal: order.subTotal || 0,
       discount: order.discount || 0,
       total: order.total || 0,
-      paymentMethod: order.status === "paid" ? "PAID" : order.status,
+      paymentMethod: isPaidStatus(order.status) ? "PAID" : order.status,
     });
   };
 
@@ -332,43 +360,62 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     ToastService.success(isLao ? "ດາວໂຫຼດໄຟລ໌ CSV ສຳເລັດແລ້ວ" : "CSV exported successfully!");
   };
 
+  if (loading && allOrders.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <CircularProgress size={44} color="primary" />
+        <Typography variant="body1" color="text.secondary">
+          {isLao ? "ກຳລັງໂຫຼດຂໍ້ມູນລາຍງານ..." : "Loading sales reports..."}
+        </Typography>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col space-y-4">
-      {/* 1. Header Toolbar */}
-      <ReportHeaderComponent
-        lang={lang}
-        datePreset={datePreset}
-        setDatePreset={setDatePreset}
-        customStartDate={customStartDate}
-        setCustomStartDate={setCustomStartDate}
-        customEndDate={customEndDate}
-        setCustomEndDate={setCustomEndDate}
-        onRefresh={fetchData}
-        onExportCsv={handleExportCsv}
-        loading={loading}
-      />
+    <Grid container spacing={6}>
+      {/* 1. Header Banner & Date Range Filters */}
+      <Grid item xs={12}>
+        <ReportHeaderComponent
+          lang={lang}
+          dictionary={dictionary}
+          totalCount={filteredOrders.length}
+          datePreset={datePreset}
+          setDatePreset={setDatePreset}
+          customStartDate={customStartDate}
+          setCustomStartDate={setCustomStartDate}
+          customEndDate={customEndDate}
+          setCustomEndDate={setCustomEndDate}
+          onExportCsv={handleExportCsv}
+        />
+      </Grid>
 
       {/* 2. KPI Summary Cards */}
-      <ReportSummaryCardsComponent summary={summary} lang={lang} />
+      <Grid item xs={12}>
+        <ReportSummaryCardsComponent summary={summary} lang={lang} />
+      </Grid>
 
       {/* 3. Top Selling & Status Distribution Breakdown */}
-      <ReportBreakdownCardsComponent topItems={topItems} summary={summary} lang={lang} />
+      <Grid item xs={12}>
+        <ReportBreakdownCardsComponent topItems={topItems} summary={summary} lang={lang} />
+      </Grid>
 
       {/* 4. Detailed Orders History Table */}
-      <ReportOrdersTableComponent
-        orders={filteredOrders}
-        tables={tables}
-        searchKeyword={searchKeyword}
-        setSearchKeyword={setSearchKeyword}
-        selectedTableFilter={selectedTableFilter}
-        setSelectedTableFilter={setSelectedTableFilter}
-        statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
-        onViewOrder={setViewingOrder}
-        onPrintOrder={handlePrintOrder}
-        getTableInfo={getTableInfo}
-        lang={lang}
-      />
+      <Grid item xs={12}>
+        <ReportOrdersTableComponent
+          orders={filteredOrders}
+          tables={tables}
+          searchKeyword={searchKeyword}
+          setSearchKeyword={setSearchKeyword}
+          selectedTableFilter={selectedTableFilter}
+          setSelectedTableFilter={setSelectedTableFilter}
+          statusFilter={statusFilter}
+          setStatusFilter={setStatusFilter}
+          onViewOrder={setViewingOrder}
+          onPrintOrder={handlePrintOrder}
+          getTableInfo={getTableInfo}
+          lang={lang}
+        />
+      </Grid>
 
       {/* Order Details Modal */}
       <ReportOrderDetailsModal
@@ -385,7 +432,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
         onClose={() => setReceiptData(null)}
         lang={lang}
       />
-    </div>
+    </Grid>
   );
 };
 

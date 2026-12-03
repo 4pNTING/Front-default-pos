@@ -1,8 +1,23 @@
 "use client";
 
 import React from "react";
-import { OrderType } from "@/views/pos/type/posType";
-import { Dialog, DialogTitle, DialogContent, IconButton, Button, Chip } from "@mui/material";
+
+// MUI Imports
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import IconButton from "@mui/material/IconButton";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import Divider from "@mui/material/Divider";
+
+// Vuexy Components
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+
+// Types
+import { OrderType, IPosOrderStatus } from "@/views/pos/type/posType";
 
 interface ReportOrderDetailsModalProps {
   order: OrderType | null;
@@ -25,159 +40,191 @@ export const ReportOrderDetailsModal: React.FC<ReportOrderDetailsModalProps> = (
   const tableInfo = getTableInfo(order.tableId);
   const items = order.items || [];
 
-  const getStatusColor = (status: string): "success" | "error" | "secondary" => {
-    if (status === "paid") return "success";
-    if (status === "cancelled") return "error";
+  const getStatusColor = (
+    status: string
+  ): "success" | "warning" | "info" | "error" | "secondary" | "primary" => {
+    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
+      return "success";
+    }
+    if (status === IPosOrderStatus.served) {
+      return "info";
+    }
+    if (
+      status === IPosOrderStatus.preparing ||
+      status === IPosOrderStatus.cooking ||
+      status === IPosOrderStatus.confirmed
+    ) {
+      return "warning";
+    }
+    if (status === IPosOrderStatus.cancelled) {
+      return "error";
+    }
     return "secondary";
   };
 
   const getStatusLabel = (status: string): string => {
-    if (status === "paid") {
+    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
       return isLao ? "ຊຳລະແລ້ວ" : "PAID";
     }
-    if (status === "cancelled") {
+    if (status === IPosOrderStatus.served) {
+      return isLao ? "ເສີບແລ້ວ" : "SERVED";
+    }
+    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
+      return isLao ? "ກຳລັງປຸງ" : "COOKING";
+    }
+    if (status === IPosOrderStatus.confirmed) {
+      return isLao ? "ຢືນຢັນແລ້ວ" : "CONFIRMED";
+    }
+    if (status === IPosOrderStatus.pending) {
+      return isLao ? "ລໍຖ້າ" : "PENDING";
+    }
+    if (status === IPosOrderStatus.cancelled) {
       return isLao ? "ຍົກເລີກ" : "CANCELLED";
     }
     return status.toUpperCase();
   };
 
   return (
-    <Dialog
-      open={Boolean(order)}
-      onClose={onClose}
-      maxWidth="xs"
-      fullWidth
-      PaperProps={{
-        sx: { borderRadius: "16px", overflow: "hidden" },
-      }}
-    >
-      <DialogTitle
-        sx={{
-          m: 0,
-          p: 2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          backgroundColor: "#0A3981",
-          color: "white",
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <i className="tabler-receipt text-xl" />
+    <Dialog open={Boolean(order)} onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle className="flex items-center justify-between gap-2 pb-3">
+        <div className="flex items-center gap-3">
+          <CustomAvatar skin="light" variant="rounded" color="primary" size={40}>
+            <i className="tabler-receipt text-xl" />
+          </CustomAvatar>
           <div>
-            <h4 className="font-bold text-sm leading-tight">{order.orderNumber}</h4>
-            <p className="text-xs text-blue-200 mt-0.5">
-              {isLao ? "ໂຕະ" : "Table"} {tableInfo.number} {tableInfo.zoneName ? `(${tableInfo.zoneName})` : ""}
-            </p>
+            <Typography variant="h6" className="font-bold leading-tight font-mono">
+              {order.orderNumber}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {isLao ? "ໂຕະ" : "Table"} {tableInfo.number}{" "}
+              {tableInfo.zoneName ? `(${tableInfo.zoneName})` : ""}
+            </Typography>
           </div>
         </div>
-        <IconButton
-          onClick={onClose}
-          size="small"
-          sx={{ color: "white", "&:hover": { backgroundColor: "rgba(255,255,255,0.15)" } }}
-        >
+        <IconButton onClick={onClose} size="small">
           <i className="tabler-x text-lg" />
         </IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 2.5 }}>
-        <div className="space-y-3">
-          {/* Order Meta info */}
-          <div className="bg-gray-50 dark:bg-gray-800 p-2.5 rounded-xl border border-gray-100 dark:border-gray-700 text-xs space-y-1">
-            <div className="flex justify-between">
-              <span className="text-gray-400">{isLao ? "ວັນທີ & ເວລາ" : "Date & Time"}:</span>
-              <span className="font-semibold text-gray-800 dark:text-gray-200">
-                {order.createdAt ? new Date(order.createdAt).toLocaleString() : "-"}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-gray-400">{isLao ? "ສະຖານະ" : "Status"}:</span>
-              <Chip
-                label={getStatusLabel(order.status)}
-                color={getStatusColor(order.status)}
-                size="small"
-                variant="tonal"
-                sx={{ height: 20, fontSize: "10px", fontWeight: 700 }}
-              />
-            </div>
-            {order.note && (
-              <div className="flex justify-between">
-                <span className="text-gray-400">{isLao ? "ໝາຍເຫດ" : "Note"}:</span>
-                <span className="text-gray-700 dark:text-gray-300 italic">{order.note}</span>
-              </div>
-            )}
-          </div>
+      <Divider />
 
-          {/* Items Breakdown */}
-          <div>
-            <h5 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">
-              {isLao ? "ລາຍການອາຫານ" : "Ordered Items"} ({items.length})
-            </h5>
-            <div className="divide-y divide-gray-100 dark:divide-gray-700/60 max-h-52 overflow-y-auto pr-1">
-              {items.map((item, idx) => (
-                <div key={idx} className="py-2 flex items-start justify-between text-xs">
-                  <div className="pr-2">
-                    <div className="font-semibold text-gray-800 dark:text-gray-100">
-                      {item.menuItemName}
-                    </div>
-                    {item.note && (
-                      <div className="text-[10px] text-blue-600 dark:text-blue-400 italic">
-                        * {item.note}
-                      </div>
-                    )}
-                    <div className="text-[10px] text-gray-400">
-                      {Number(item.unitPrice).toLocaleString()} ₭ × {item.quantity}
-                    </div>
-                  </div>
-                  <div className="font-bold text-gray-900 dark:text-white shrink-0">
-                    {Number(item.totalPrice).toLocaleString()} ₭
-                  </div>
+      <DialogContent className="flex flex-col gap-4 py-4">
+        {/* Order Meta Info */}
+        <div className="p-3 rounded-lg bg-actionHover flex flex-col gap-2 text-sm">
+          <div className="flex justify-between items-center">
+            <Typography variant="body2" color="text.secondary">
+              {isLao ? "ວັນທີ & ເວລາ:" : "Date & Time:"}
+            </Typography>
+            <Typography variant="body2" color="text.primary" className="font-medium">
+              {order.createdAt ? new Date(order.createdAt).toLocaleString() : "-"}
+            </Typography>
+          </div>
+          <div className="flex justify-between items-center">
+            <Typography variant="body2" color="text.secondary">
+              {isLao ? "ສະຖານະ:" : "Status:"}
+            </Typography>
+            <CustomChip
+              round="true"
+              label={getStatusLabel(order.status)}
+              color={getStatusColor(order.status)}
+              size="small"
+              variant="tonal"
+            />
+          </div>
+          {order.note && (
+            <div className="flex justify-between items-start gap-2">
+              <Typography variant="body2" color="text.secondary">
+                {isLao ? "ໝາຍເຫດ:" : "Note:"}
+              </Typography>
+              <Typography variant="body2" color="warning.main" className="italic text-right">
+                {order.note}
+              </Typography>
+            </div>
+          )}
+        </div>
+
+        {/* Items Breakdown */}
+        <div className="flex flex-col gap-2">
+          <Typography variant="overline" color="text.secondary" className="font-bold">
+            {isLao ? "ລາຍການອາຫານ" : "Ordered Items"} ({items.length})
+          </Typography>
+          <div className="divide-y divide-divider max-h-56 overflow-y-auto pr-1">
+            {items.map((item, idx) => (
+              <div key={idx} className="py-2 flex items-start justify-between gap-2">
+                <div>
+                  <Typography variant="body2" color="text.primary" className="font-medium">
+                    {item.menuItemName}
+                  </Typography>
+                  {item.note && (
+                    <Typography variant="caption" color="info.main" className="italic block">
+                      * {item.note}
+                    </Typography>
+                  )}
+                  <Typography variant="caption" color="text.secondary">
+                    {Number(item.unitPrice).toLocaleString()} ₭ × {item.quantity}
+                  </Typography>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Totals Section */}
-          <div className="border-t border-dashed border-gray-200 dark:border-gray-700 pt-2.5 text-xs space-y-1.5">
-            <div className="flex justify-between text-gray-500">
-              <span>{isLao ? "ຍອດລວມກ່ອນຫຼຸດ" : "Subtotal"}:</span>
-              <span>{Number(order.subTotal || 0).toLocaleString()} ₭</span>
-            </div>
-            {Number(order.discount || 0) > 0 && (
-              <div className="flex justify-between text-rose-600 font-medium">
-                <span>{isLao ? "ສ່ວນຫຼຸດ" : "Discount"}:</span>
-                <span>-{Number(order.discount).toLocaleString()} ₭</span>
+                <Typography variant="body2" color="text.primary" className="font-semibold shrink-0">
+                  {Number(item.totalPrice).toLocaleString()} ₭
+                </Typography>
               </div>
-            )}
-            <div className="flex justify-between font-bold text-sm text-gray-900 dark:text-white pt-1 border-t border-gray-200 dark:border-gray-700">
-              <span>{isLao ? "ຍອດຊຳລະສຸດທິ" : "Grand Total"}:</span>
-              <span className="text-[#2F57AB] dark:text-blue-400 font-extrabold text-base">
-                {Number(order.total || 0).toLocaleString()} ₭
-              </span>
-            </div>
+            ))}
           </div>
+        </div>
 
-          {/* Action Button */}
-          <Button
-            fullWidth
-            variant="contained"
-            onClick={() => {
-              onPrint(order);
-              onClose();
-            }}
-            sx={{
-              backgroundColor: "#0A3981",
-              mt: 1,
-              py: 1.2,
-              fontWeight: 700,
-              "&:hover": { backgroundColor: "#082d5c" },
-            }}
-            startIcon={<i className="tabler-printer text-base" />}
-          >
-            {isLao ? "ພິມໃບບິນໃໝ່ (Re-print)" : "Re-print Receipt"}
-          </Button>
+        <Divider sx={{ borderStyle: "dashed" }} />
+
+        {/* Totals Section */}
+        <div className="flex flex-col gap-1.5">
+          <div className="flex justify-between">
+            <Typography variant="body2" color="text.secondary">
+              {isLao ? "ຍອດລວມກ່ອນຫຼຸດ:" : "Subtotal:"}
+            </Typography>
+            <Typography variant="body2" color="text.primary">
+              {Number(order.subTotal || 0).toLocaleString()} ₭
+            </Typography>
+          </div>
+          {Number(order.discount || 0) > 0 && (
+            <div className="flex justify-between">
+              <Typography variant="body2" color="error.main">
+                {isLao ? "ສ່ວນຫຼຸດ:" : "Discount:"}
+              </Typography>
+              <Typography variant="body2" color="error.main" className="font-medium">
+                -{Number(order.discount).toLocaleString()} ₭
+              </Typography>
+            </div>
+          )}
+          <Divider className="my-1" />
+          <div className="flex justify-between items-center">
+            <Typography variant="subtitle1" color="text.primary" className="font-bold">
+              {isLao ? "ຍອດຊຳລະສຸດທິ:" : "Grand Total:"}
+            </Typography>
+            <Typography variant="h6" color="primary" className="font-bold">
+              {Number(order.total || 0).toLocaleString()} ₭
+            </Typography>
+          </div>
         </div>
       </DialogContent>
+
+      <Divider />
+
+      <DialogActions className="p-4 flex gap-2">
+        <Button variant="tonal" color="secondary" onClick={onClose} fullWidth>
+          {isLao ? "ປິດ" : "Close"}
+        </Button>
+        <Button
+          variant="contained"
+          color="primary"
+          fullWidth
+          onClick={() => {
+            onPrint(order);
+            onClose();
+          }}
+          startIcon={<i className="tabler-printer" />}
+        >
+          {isLao ? "ພິມໃບບິນ" : "Re-print Receipt"}
+        </Button>
+      </DialogActions>
     </Dialog>
   );
 };

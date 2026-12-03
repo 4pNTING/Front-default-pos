@@ -1,5 +1,5 @@
 import { getDictionary } from "@/utils/getDictionary";
-import { OrderType, POSTableType } from "@/views/pos/type/posType";
+import { OrderType } from "@/views/pos/type/posType";
 
 export type ReportListProps = {
   dictionary: Awaited<ReturnType<typeof getDictionary>>;
@@ -8,12 +8,15 @@ export type ReportListProps = {
 
 export type DateRangePreset = "today" | "yesterday" | "week" | "month" | "all" | "custom";
 
+export type OrderStatusFilter = "all" | "paid" | "active" | "cancelled";
+
 export interface ReportSummaryType {
   totalRevenue: number;
   totalDiscount: number;
   totalOrdersCount: number;
   avgOrderValue: number;
   paidOrdersCount: number;
+  activeOrdersCount: number;
   cancelledOrdersCount: number;
 }
 
@@ -43,3 +46,5 @@ export interface PrintableReceiptModalData {
   paymentMethod: string;
   staffName?: string;
 }
+
+export type OrderDetailHandler = (order: OrderType) => void;

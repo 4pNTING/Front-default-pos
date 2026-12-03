@@ -1,6 +1,21 @@
 "use client";
 
 import React, { useState } from "react";
+
+// MUI Imports
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import IconButton from "@mui/material/IconButton";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
+import Divider from "@mui/material/Divider";
+
+// Vuexy Components
+import CustomAvatar from "@core/components/mui/Avatar";
+
+// Types & Stores
 import { PrintableReceiptModalData } from "../../type/reportType";
 import { usePrinterStore } from "@/views/pos/store/printerStore";
 import { ToastService } from "@/utils/toastService";
@@ -195,7 +210,7 @@ export const ReportReceiptModal: React.FC<ReportReceiptModalProps> = ({
         ToastService.error(res.error || (isLao ? "ພິມບໍ່ສຳເລັດ" : "Direct print failed"));
         handleBrowserPrint();
       }
-    } catch (e: any) {
+    } catch {
       handleBrowserPrint();
     } finally {
       setIsDirectPrinting(false);
@@ -203,128 +218,123 @@ export const ReportReceiptModal: React.FC<ReportReceiptModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-      <div className="bg-white dark:bg-gray-850 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 w-full max-w-sm flex flex-col overflow-hidden max-h-[90vh]">
-        {/* Header */}
-        <div className="bg-[#0A3981] text-white p-3.5 flex items-center justify-between">
-          <div className="flex items-center gap-2">
+    <Dialog open={Boolean(receiptData)} onClose={onClose} maxWidth="xs" fullWidth>
+      <DialogTitle className="flex items-center justify-between gap-2 pb-3">
+        <div className="flex items-center gap-3">
+          <CustomAvatar skin="light" variant="rounded" color="primary" size={38}>
             <i className="tabler-printer text-xl" />
-            <h3 className="font-bold text-sm">
-              {isLao ? "ຕົວຢ່າງໃບບິນ (Thermal Receipt)" : "Print Receipt"}
-            </h3>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-white/80 hover:text-white p-1 rounded-lg hover:bg-white/10 transition-colors"
-          >
-            <i className="tabler-x text-lg" />
-          </button>
+          </CustomAvatar>
+          <Typography variant="h6" className="font-bold">
+            {isLao ? "ຕົວຢ່າງໃບບິນ (Receipt)" : "Print Receipt"}
+          </Typography>
         </div>
+        <IconButton onClick={onClose} size="small">
+          <i className="tabler-x text-lg" />
+        </IconButton>
+      </DialogTitle>
 
-        {/* Receipt Preview Paper */}
-        <div className="p-4 overflow-y-auto bg-gray-100 dark:bg-gray-900 flex-1 flex justify-center">
-          <div className="w-[72mm] bg-white text-gray-900 p-4 shadow-md font-mono text-xs rounded-sm space-y-2 border border-gray-200">
-            {/* Shop Header */}
-            <div className="text-center">
-              <h2 className="font-bold text-sm tracking-wide">
-                {cashierPrinter.shopName || "LAO WORLD RESTAURANT"}
-              </h2>
-              <p className="text-[10px] text-gray-500 mt-0.5">
-                {cashierPrinter.shopAddress || "Vientiane, Lao PDR"}
-              </p>
-              <p className="text-[10px] text-gray-500">
-                {cashierPrinter.shopPhone || "+856 20 5555 9999"}
-              </p>
+      <Divider />
+
+      <DialogContent className="bg-actionHover flex justify-center py-5">
+        <div className="w-[72mm] bg-white text-gray-900 p-4 shadow-md font-mono text-xs rounded-sm space-y-2 border border-gray-200">
+          {/* Shop Header */}
+          <div className="text-center">
+            <h2 className="font-bold text-sm tracking-wide">
+              {cashierPrinter.shopName || "LAO WORLD RESTAURANT"}
+            </h2>
+            <p className="text-[10px] text-gray-500 mt-0.5">
+              {cashierPrinter.shopAddress || "Vientiane, Lao PDR"}
+            </p>
+            <p className="text-[10px] text-gray-500">
+              {cashierPrinter.shopPhone || "+856 20 5555 9999"}
+            </p>
+          </div>
+
+          <div className="border-t border-dashed border-gray-300 my-2" />
+
+          {/* Bill Meta */}
+          <div className="text-[10px] space-y-0.5">
+            <div className="flex justify-between">
+              <span>{isLao ? "ເລກບິນ" : "Bill #"}:</span>
+              <span className="font-bold">{receiptData.orderNumber}</span>
             </div>
-
-            <div className="border-t border-dashed border-gray-300 my-2" />
-
-            {/* Bill Meta */}
-            <div className="text-[10px] space-y-0.5">
-              <div className="flex justify-between">
-                <span>{isLao ? "ເລກບິນ" : "Bill #"}:</span>
-                <span className="font-bold">{receiptData.orderNumber}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{isLao ? "ໂຕະ" : "Table"}:</span>
-                <span className="font-bold">{receiptData.tableNumber} {receiptData.zoneName ? `(${receiptData.zoneName})` : ""}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{isLao ? "ວັນທີ" : "Date"}:</span>
-                <span>{receiptData.date}</span>
-              </div>
+            <div className="flex justify-between">
+              <span>{isLao ? "ໂຕະ" : "Table"}:</span>
+              <span className="font-bold">
+                {receiptData.tableNumber} {receiptData.zoneName ? `(${receiptData.zoneName})` : ""}
+              </span>
             </div>
-
-            <div className="border-t border-dashed border-gray-300 my-2" />
-
-            {/* Items */}
-            <div className="space-y-1.5 text-[11px]">
-              {receiptData.items.map((item, idx) => (
-                <div key={idx} className="flex justify-between items-start">
-                  <div className="pr-1 flex-1">
-                    <div className="font-semibold">{item.name}</div>
-                    {item.note && (
-                      <div className="text-[9px] text-gray-500 italic">* {item.note}</div>
-                    )}
-                    <div className="text-[9px] text-gray-500">
-                      {item.quantity} × {item.unitPrice.toLocaleString()} ₭
-                    </div>
-                  </div>
-                  <div className="font-bold shrink-0">
-                    {item.totalPrice.toLocaleString()} ₭
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="border-t border-dashed border-gray-300 my-2" />
-
-            {/* Totals */}
-            <div className="space-y-1 text-xs">
-              <div className="flex justify-between text-gray-600">
-                <span>{isLao ? "ຍອດລວມ" : "Subtotal"}:</span>
-                <span>{receiptData.subTotal.toLocaleString()} ₭</span>
-              </div>
-              {receiptData.discount > 0 && (
-                <div className="flex justify-between text-rose-600">
-                  <span>{isLao ? "ສ່ວນຫຼຸດ" : "Discount"}:</span>
-                  <span>-{receiptData.discount.toLocaleString()} ₭</span>
-                </div>
-              )}
-              <div className="flex justify-between font-bold text-sm border-t border-gray-900 pt-1">
-                <span>{isLao ? "ຍອດສຸດທິ" : "Grand Total"}:</span>
-                <span>{receiptData.total.toLocaleString()} ₭</span>
-              </div>
-            </div>
-
-            <div className="border-t border-dashed border-gray-300 my-2" />
-
-            {/* Footer */}
-            <div className="text-center text-[10px] text-gray-500 pt-1">
-              <p>{cashierPrinter.footerText || "THANK YOU / ຂໍຂອບໃຈທີ່ມາໃຊບໍລິການ"}</p>
+            <div className="flex justify-between">
+              <span>{isLao ? "ວັນທີ" : "Date"}:</span>
+              <span>{receiptData.date}</span>
             </div>
           </div>
-        </div>
 
-        {/* Action Footer */}
-        <div className="p-3 bg-white dark:bg-gray-850 border-t border-gray-200 dark:border-gray-700 flex gap-2">
-          <button
-            onClick={onClose}
-            className="flex-1 py-2 px-3 rounded-xl border border-gray-300 dark:border-gray-600 text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-750 transition-colors"
-          >
-            {isLao ? "ປິດ" : "Close"}
-          </button>
-          <button
-            onClick={handleDirectPrint}
-            disabled={isDirectPrinting}
-            className="flex-1 py-2 px-3 rounded-xl bg-[#2F57AB] hover:bg-[#25468a] text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
-          >
-            <i className={`tabler-printer text-base ${isDirectPrinting ? "animate-spin" : ""}`} />
-            <span>{isLao ? "ພິມໃບບິນ" : "Print"}</span>
-          </button>
+          <div className="border-t border-dashed border-gray-300 my-2" />
+
+          {/* Items */}
+          <div className="space-y-1.5 text-[11px]">
+            {receiptData.items.map((item, idx) => (
+              <div key={idx} className="flex justify-between items-start">
+                <div className="pr-1 flex-1">
+                  <div className="font-semibold">{item.name}</div>
+                  {item.note && <div className="text-[9px] text-gray-500 italic">* {item.note}</div>}
+                  <div className="text-[9px] text-gray-500">
+                    {item.quantity} × {item.unitPrice.toLocaleString()} ₭
+                  </div>
+                </div>
+                <div className="font-bold shrink-0">{item.totalPrice.toLocaleString()} ₭</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="border-t border-dashed border-gray-300 my-2" />
+
+          {/* Totals */}
+          <div className="space-y-1 text-xs">
+            <div className="flex justify-between text-gray-600">
+              <span>{isLao ? "ຍອດລວມ" : "Subtotal"}:</span>
+              <span>{receiptData.subTotal.toLocaleString()} ₭</span>
+            </div>
+            {receiptData.discount > 0 && (
+              <div className="flex justify-between text-rose-600">
+                <span>{isLao ? "ສ່ວນຫຼຸດ" : "Discount"}:</span>
+                <span>-{receiptData.discount.toLocaleString()} ₭</span>
+              </div>
+            )}
+            <div className="flex justify-between font-bold text-sm border-t border-gray-900 pt-1">
+              <span>{isLao ? "ຍອດສຸດທິ" : "Grand Total"}:</span>
+              <span>{receiptData.total.toLocaleString()} ₭</span>
+            </div>
+          </div>
+
+          <div className="border-t border-dashed border-gray-300 my-2" />
+
+          {/* Footer */}
+          <div className="text-center text-[10px] text-gray-500 pt-1">
+            <p>{cashierPrinter.footerText || "THANK YOU / ຂໍຂອບໃຈທີ່ມາໃຊບໍລິການ"}</p>
+          </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+
+      <Divider />
+
+      <DialogActions className="p-4 flex gap-2">
+        <Button variant="tonal" color="secondary" onClick={onClose} fullWidth>
+          {isLao ? "ປິດ" : "Close"}
+        </Button>
+        <Button
+          variant="contained"
+          color="primary"
+          fullWidth
+          onClick={handleDirectPrint}
+          disabled={isDirectPrinting}
+          startIcon={<i className="tabler-printer" />}
+        >
+          {isLao ? "ພິມໃບບິນ" : "Print"}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 };
 

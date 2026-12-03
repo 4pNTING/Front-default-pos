@@ -1,8 +1,28 @@
 "use client";
 
 import React, { useState } from "react";
-import { OrderType, POSTableType } from "@/views/pos/type/posType";
-import { Chip, Pagination } from "@mui/material";
+
+// MUI Imports
+import Card from "@mui/material/Card";
+import CardHeader from "@mui/material/CardHeader";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import IconButton from "@mui/material/IconButton";
+import Tooltip from "@mui/material/Tooltip";
+import MenuItem from "@mui/material/MenuItem";
+import InputAdornment from "@mui/material/InputAdornment";
+import Pagination from "@mui/material/Pagination";
+
+// Vuexy Components & Styles
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+import CustomTextField from "@core/components/mui/TextField";
+import tableStyles from "@core/styles/table.module.css";
+
+// Types
+import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
+import { OrderStatusFilter } from "../../type/reportType";
 
 interface ReportOrdersTableProps {
   orders: OrderType[];
@@ -11,8 +31,8 @@ interface ReportOrdersTableProps {
   setSearchKeyword: (val: string) => void;
   selectedTableFilter: string;
   setSelectedTableFilter: (val: string) => void;
-  statusFilter: "paid" | "cancelled" | "all";
-  setStatusFilter: (val: "paid" | "cancelled" | "all") => void;
+  statusFilter: OrderStatusFilter;
+  setStatusFilter: (val: OrderStatusFilter) => void;
   onViewOrder: (order: OrderType) => void;
   onPrintOrder: (order: OrderType) => void;
   getTableInfo: (tableId?: string) => { number: string; zoneName: string };
@@ -38,251 +58,362 @@ export const ReportOrdersTableComponent: React.FC<ReportOrdersTableProps> = ({
   const pageSize = 15;
 
   const totalPages = Math.ceil(orders.length / pageSize) || 1;
-  const paginatedOrders = orders.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedOrders = orders.slice((safePage - 1) * pageSize, safePage * pageSize);
 
-  const getStatusColor = (status: string): "success" | "error" | "secondary" => {
-    if (status === "paid") return "success";
-    if (status === "cancelled") return "error";
+  const getStatusColor = (
+    status: string
+  ): "success" | "warning" | "info" | "error" | "secondary" | "primary" => {
+    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
+      return "success";
+    }
+    if (status === IPosOrderStatus.served) {
+      return "info";
+    }
+    if (
+      status === IPosOrderStatus.preparing ||
+      status === IPosOrderStatus.cooking ||
+      status === IPosOrderStatus.confirmed
+    ) {
+      return "warning";
+    }
+    if (status === IPosOrderStatus.cancelled) {
+      return "error";
+    }
     return "secondary";
   };
 
+  const getStatusIcon = (status: string): string => {
+    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
+      return "tabler-check text-xs";
+    }
+    if (status === IPosOrderStatus.served) {
+      return "tabler-tools-kitchen-2 text-xs";
+    }
+    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
+      return "tabler-flame text-xs";
+    }
+    if (status === IPosOrderStatus.confirmed) {
+      return "tabler-clock text-xs";
+    }
+    if (status === IPosOrderStatus.cancelled) {
+      return "tabler-x text-xs";
+    }
+    return "tabler-point text-xs";
+  };
+
   const getStatusLabel = (status: string): string => {
-    if (status === "paid") {
+    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
       return isLao ? "ຊຳລະແລ້ວ" : "PAID";
     }
-    if (status === "cancelled") {
+    if (status === IPosOrderStatus.served) {
+      return isLao ? "ເສີບແລ້ວ" : "SERVED";
+    }
+    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
+      return isLao ? "ກຳລັງປຸງ" : "COOKING";
+    }
+    if (status === IPosOrderStatus.confirmed) {
+      return isLao ? "ຢືນຢັນແລ້ວ" : "CONFIRMED";
+    }
+    if (status === IPosOrderStatus.pending) {
+      return isLao ? "ລໍຖ້າ" : "PENDING";
+    }
+    if (status === IPosOrderStatus.cancelled) {
       return isLao ? "ຍົກເລີກ" : "CANCELLED";
     }
     return status.toUpperCase();
   };
 
-  return (
-    <div className="bg-white dark:bg-gray-850 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xs overflow-hidden flex flex-col">
-      {/* Table Toolbar */}
-      <div className="p-3.5 sm:p-4 border-b border-gray-100 dark:border-gray-800 flex flex-col md:flex-row items-center justify-between gap-3">
-        {/* Search */}
-        <div className="flex items-center gap-2.5 w-full md:w-auto flex-1">
-          <div className="relative flex-1 max-w-sm">
-            <i className="tabler-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
-            <input
-              type="text"
-              placeholder={isLao ? "ຄົ້ນຫາເລກບິນ, ເບີໂຕະ..." : "Search order # or table..."}
-              value={searchKeyword}
-              onChange={(e) => {
-                setSearchKeyword(e.target.value);
-                setCurrentPage(1);
-              }}
-              className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-[#2F57AB]"
-            />
-          </div>
+  const getFilterButtonVariant = (target: OrderStatusFilter): "contained" | "tonal" => {
+    if (statusFilter === target) {
+      return "contained";
+    }
+    return "tonal";
+  };
 
-          {/* Table Filter Dropdown */}
-          <select
+  const getFilterButtonColor = (target: OrderStatusFilter): "primary" | "success" | "warning" | "error" | "secondary" => {
+    if (statusFilter !== target) {
+      return "secondary";
+    }
+    if (target === "paid") return "success";
+    if (target === "active") return "warning";
+    if (target === "cancelled") return "error";
+    return "primary";
+  };
+
+  const formatDate = (dateStr?: string): string => {
+    if (!dateStr) return "-";
+    return new Date(dateStr).toLocaleDateString();
+  };
+
+  const formatTime = (dateStr?: string): string => {
+    if (!dateStr) return "";
+    return new Date(dateStr).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const startEntry = orders.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const endEntry = Math.min(safePage * pageSize, orders.length);
+
+  return (
+    <Card>
+      <CardHeader
+        avatar={
+          <CustomAvatar skin="light" variant="rounded" color="primary" size={36}>
+            <i className="tabler-receipt text-[20px]" />
+          </CustomAvatar>
+        }
+        title={isLao ? "ປະຫວັດບິນທັງໝົດ (Order History)" : "Order History"}
+        subheader={
+          isLao
+            ? `ພົບທັງໝົດ ${orders.length} ລາຍການຕາມເງື່ອນໄຂ`
+            : `Showing ${orders.length} matching orders`
+        }
+      />
+
+      {/* Search & Filter Toolbar */}
+      <CardContent className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-divider pt-0 pb-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+          <CustomTextField
+            size="small"
+            value={searchKeyword}
+            onChange={(e) => {
+              setSearchKeyword(e.target.value);
+              setCurrentPage(1);
+            }}
+            placeholder={isLao ? "ຄົ້ນຫາເລກບິນ, ເບີໂຕະ..." : "Search order # or table..."}
+            sx={{ minWidth: { sm: 260 } }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <i className="tabler-search text-base text-textSecondary" />
+                </InputAdornment>
+              ),
+            }}
+          />
+
+          <CustomTextField
+            select
+            size="small"
             value={selectedTableFilter}
             onChange={(e) => {
               setSelectedTableFilter(e.target.value);
               setCurrentPage(1);
             }}
-            className="text-xs bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl px-2.5 py-1.5 outline-none font-medium cursor-pointer"
+            sx={{ minWidth: { sm: 180 } }}
           >
-            <option value="all">{isLao ? "ທຸກໂຕະ (All Tables)" : "All Tables"}</option>
+            <MenuItem value="all">{isLao ? "ທຸກໂຕະ (All Tables)" : "All Tables"}</MenuItem>
             {tables.map((t) => (
-              <option key={t._id} value={t._id}>
+              <MenuItem key={t._id} value={t._id}>
                 {isLao ? "ໂຕະ" : "Table"} {t.number}
-              </option>
+              </MenuItem>
             ))}
-          </select>
+          </CustomTextField>
         </div>
 
-        {/* Status Filter Toggle */}
-        <div className="inline-flex rounded-xl p-1 bg-gray-100 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 text-xs font-semibold self-end md:self-auto">
-          <button
+        {/* Status Filter Pills */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            size="small"
+            variant={getFilterButtonVariant("all")}
+            color={getFilterButtonColor("all")}
             onClick={() => {
               setStatusFilter("all");
               setCurrentPage(1);
             }}
-            className={`px-3 py-1 rounded-lg transition-all ${
-              statusFilter === "all"
-                ? "bg-[#2F57AB] text-white shadow-2xs"
-                : "text-gray-600 dark:text-gray-300"
-            }`}
           >
-            {isLao ? "ທັງໝົດ" : "All Status"}
-          </button>
-          <button
+            {isLao ? "ທັງໝົດ" : "All"}
+          </Button>
+          <Button
+            size="small"
+            variant={getFilterButtonVariant("paid")}
+            color={getFilterButtonColor("paid")}
             onClick={() => {
               setStatusFilter("paid");
               setCurrentPage(1);
             }}
-            className={`px-3 py-1 rounded-lg transition-all ${
-              statusFilter === "paid"
-                ? "bg-[#2F57AB] text-white shadow-2xs"
-                : "text-gray-600 dark:text-gray-300"
-            }`}
           >
-            {isLao ? "ຊຳລະແລ້ວ" : "Paid Only"}
-          </button>
-          <button
+            {isLao ? "ຊຳລະແລ້ວ" : "Paid"}
+          </Button>
+          <Button
+            size="small"
+            variant={getFilterButtonVariant("active")}
+            color={getFilterButtonColor("active")}
+            onClick={() => {
+              setStatusFilter("active");
+              setCurrentPage(1);
+            }}
+          >
+            {isLao ? "ກຳລັງບໍລິການ / ເສີບແລ້ວ" : "Active / Served"}
+          </Button>
+          <Button
+            size="small"
+            variant={getFilterButtonVariant("cancelled")}
+            color={getFilterButtonColor("cancelled")}
             onClick={() => {
               setStatusFilter("cancelled");
               setCurrentPage(1);
             }}
-            className={`px-3 py-1 rounded-lg transition-all ${
-              statusFilter === "cancelled"
-                ? "bg-[#2F57AB] text-white shadow-2xs"
-                : "text-gray-600 dark:text-gray-300"
-            }`}
           >
             {isLao ? "ຍົກເລີກ" : "Cancelled"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </CardContent>
 
-      {/* Table Content */}
+      {/* Vuexy Standard Table */}
       <div className="overflow-x-auto">
-        {orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-gray-400 text-center">
-            <div className="w-14 h-14 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center mb-3">
-              <i className="tabler-receipt-off text-3xl" />
-            </div>
-            <h4 className="font-semibold text-sm text-gray-700 dark:text-gray-200">
-              {isLao ? "ບໍ່ພົບລາຍການບິນ" : "No orders found"}
-            </h4>
-            <p className="text-xs text-gray-400 mt-1 max-w-xs">
-              {isLao
-                ? "ບໍ່ມີຂໍ້ມູນບິນທີ່ກົງກັບເງື່ອນໄຂ ຫຼື ຊ່ວງວັນທີທີ່ເລືອກ"
-                : "No order records match the selected date or search filter."}
-            </p>
-          </div>
-        ) : (
-          <table className="w-full text-left border-collapse text-xs">
-            <thead>
-              <tr className="bg-gray-50/80 dark:bg-gray-800/80 text-gray-500 font-semibold border-b border-gray-200 dark:border-gray-700">
-                <th className="py-3 px-4">{isLao ? "ເລກບິນ" : "Order #"}</th>
-                <th className="py-3 px-4">{isLao ? "ໂຕະ / ໂຊນ" : "Table / Zone"}</th>
-                <th className="py-3 px-4">{isLao ? "ວັນທີ & ເວລາ" : "Date & Time"}</th>
-                <th className="py-3 px-4">{isLao ? "ລາຍການ" : "Items"}</th>
-                <th className="py-3 px-4">{isLao ? "ສ່ວນຫຼຸດ" : "Discount"}</th>
-                <th className="py-3 px-4 text-right">{isLao ? "ຍອດສຸດທິ" : "Total Amount"}</th>
-                <th className="py-3 px-4 text-center">{isLao ? "ສະຖານະ" : "Status"}</th>
-                <th className="py-3 px-4 text-center">{isLao ? "ຈັດການ" : "Actions"}</th>
+        <table className={tableStyles.table}>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>{isLao ? "ເລກບິນ" : "Order #"}</th>
+              <th>{isLao ? "ໂຕະ / ໂຊນ" : "Table / Zone"}</th>
+              <th>{isLao ? "ວັນທີ & ເວລາ" : "Date & Time"}</th>
+              <th>{isLao ? "ລາຍການ" : "Items"}</th>
+              <th>{isLao ? "ສ່ວນຫຼຸດ" : "Discount"}</th>
+              <th className="text-right">{isLao ? "ຍອດສຸດທິ" : "Total"}</th>
+              <th className="text-center">{isLao ? "ສະຖານະ" : "Status"}</th>
+              <th className="text-center">{isLao ? "ຈັດການ" : "Actions"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {orders.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="text-center py-12">
+                  <div className="flex flex-col items-center justify-center gap-2 text-textSecondary">
+                    <CustomAvatar skin="light" color="secondary" size={48}>
+                      <i className="tabler-receipt-off text-2xl" />
+                    </CustomAvatar>
+                    <Typography variant="subtitle1" color="text.primary" className="font-semibold">
+                      {isLao ? "ບໍ່ພົບລາຍການບິນ" : "No orders found"}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {isLao
+                        ? "ບໍ່ມີຂໍ້ມູນບິນທີ່ກົງກັບເງື່ອນໄຂ ຫຼື ຊ່ວງວັນທີທີ່ເລືອກ"
+                        : "No order records match the selected date or filter."}
+                    </Typography>
+                  </div>
+                </td>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-              {paginatedOrders.map((order) => {
+            ) : (
+              paginatedOrders.map((order, index) => {
                 const tableInfo = getTableInfo(order.tableId);
                 const itemsCount = (order.items || []).reduce((sum, i) => sum + i.quantity, 0);
-                const dateObj = order.createdAt ? new Date(order.createdAt) : null;
-                const timeFormatted = dateObj
-                  ? dateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-                  : "-";
-                const dateFormatted = dateObj ? dateObj.toLocaleDateString() : "-";
+                const rowIndex = (safePage - 1) * pageSize + index + 1;
+                const tableLabel = isLao ? `ໂຕະ ${tableInfo.number}` : `Table ${tableInfo.number}`;
+                const hasDiscount = Number(order.discount || 0) > 0;
 
                 return (
-                  <tr
-                    key={order._id}
-                    className="hover:bg-gray-50/70 dark:hover:bg-gray-800/50 transition-colors"
-                  >
-                    {/* Order # */}
-                    <td className="py-3 px-4 font-mono font-bold text-gray-900 dark:text-white">
-                      {order.orderNumber}
+                  <tr key={order._id}>
+                    <td>
+                      <Typography variant="body2" color="text.secondary">
+                        {rowIndex}
+                      </Typography>
                     </td>
-
-                    {/* Table / Zone */}
-                    <td className="py-3 px-4">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-gray-800 dark:text-gray-200">
-                          {isLao ? "ໂຕະ" : "Table"} {tableInfo.number}
-                        </span>
+                    <td>
+                      <Typography variant="body2" color="primary" className="font-semibold font-mono">
+                        {order.orderNumber}
+                      </Typography>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-2">
+                        <CustomChip
+                          size="small"
+                          variant="tonal"
+                          color="secondary"
+                          icon={<i className="tabler-armchair text-xs" />}
+                          label={tableLabel}
+                        />
                         {tableInfo.zoneName && (
-                          <span className="text-[10px] text-gray-400">({tableInfo.zoneName})</span>
+                          <Typography variant="caption" color="text.secondary">
+                            {tableInfo.zoneName}
+                          </Typography>
                         )}
                       </div>
                     </td>
-
-                    {/* Date & Time */}
-                    <td className="py-3 px-4 text-gray-500">
-                      <span>{dateFormatted}</span>
-                      <span className="text-gray-400 ml-1 font-mono text-[11px]">{timeFormatted}</span>
+                    <td>
+                      <div className="flex flex-col">
+                        <Typography variant="body2" color="text.primary">
+                          {formatDate(order.createdAt)}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {formatTime(order.createdAt)}
+                        </Typography>
+                      </div>
                     </td>
-
-                    {/* Items */}
-                    <td className="py-3 px-4 text-gray-600 dark:text-gray-300">
-                      {itemsCount} {isLao ? "ລາຍການ" : "items"}
+                    <td>
+                      <Typography variant="body2" color="text.primary">
+                        {itemsCount} {isLao ? "ລາຍການ" : "items"}
+                      </Typography>
                     </td>
-
-                    {/* Discount */}
-                    <td className="py-3 px-4">
-                      {Number(order.discount || 0) > 0 ? (
-                        <span className="text-rose-500 font-medium">
+                    <td>
+                      {hasDiscount ? (
+                        <Typography variant="body2" color="error.main" className="font-medium">
                           -{Number(order.discount).toLocaleString()} ₭
-                        </span>
+                        </Typography>
                       ) : (
-                        <span className="text-gray-400">-</span>
+                        <Typography variant="body2" color="text.disabled">
+                          -
+                        </Typography>
                       )}
                     </td>
-
-                    {/* Total Amount */}
-                    <td className="py-3 px-4 text-right font-bold text-gray-900 dark:text-white text-sm">
-                      {Number(order.total || 0).toLocaleString()} ₭
+                    <td className="text-right">
+                      <Typography variant="body2" color="text.primary" className="font-bold">
+                        {Number(order.total || 0).toLocaleString()} ₭
+                      </Typography>
                     </td>
-
-                    {/* Status */}
-                    <td className="py-3 px-4 text-center">
-                      <Chip
-                        label={getStatusLabel(order.status)}
-                        color={getStatusColor(order.status)}
+                    <td className="text-center">
+                      <CustomChip
+                        round="true"
                         size="small"
                         variant="tonal"
-                        sx={{ height: 20, fontSize: "10px", fontWeight: 700 }}
+                        color={getStatusColor(order.status)}
+                        icon={<i className={getStatusIcon(order.status)} />}
+                        label={getStatusLabel(order.status)}
                       />
                     </td>
-
-                    {/* Actions */}
-                    <td className="py-3 px-4 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
-                        <button
-                          onClick={() => onViewOrder(order)}
-                          className="p-1.5 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-300 transition-colors"
-                          title={isLao ? "ເບິ່ງລາຍລະອຽດ" : "View Details"}
-                        >
-                          <i className="tabler-eye text-base" />
-                        </button>
-                        <button
-                          onClick={() => onPrintOrder(order)}
-                          className="p-1.5 rounded-lg bg-[#2F57AB] hover:bg-[#25468a] text-white transition-colors shadow-2xs"
-                          title={isLao ? "ພິມໃບບິນ" : "Print Receipt"}
-                        >
-                          <i className="tabler-printer text-base" />
-                        </button>
+                    <td className="text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <Tooltip title={isLao ? "ເບິ່ງລາຍລະອຽດ" : "View Details"}>
+                          <IconButton size="small" color="secondary" onClick={() => onViewOrder(order)}>
+                            <i className="tabler-eye text-lg" />
+                          </IconButton>
+                        </Tooltip>
+                        <Tooltip title={isLao ? "ພິມໃບບິນ" : "Print Receipt"}>
+                          <IconButton size="small" color="primary" onClick={() => onPrintOrder(order)}>
+                            <i className="tabler-printer text-lg" />
+                          </IconButton>
+                        </Tooltip>
                       </div>
                     </td>
                   </tr>
                 );
-              })}
-            </tbody>
-          </table>
-        )}
+              })
+            )}
+          </tbody>
+        </table>
       </div>
 
-      {/* Pagination Footer */}
-      {totalPages > 1 && (
-        <div className="p-3 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between text-xs text-gray-500">
-          <span>
+      {/* Vuexy Standard Pagination Footer */}
+      {orders.length > 0 && (
+        <div className="flex justify-between items-center flex-wrap pli-6 border-bs bs-auto plb-[12.5px] gap-2">
+          <Typography color="text.disabled" variant="body2">
             {isLao
-              ? `ສະແດງ ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, orders.length)} ຈາກທັງໝົດ ${orders.length} ບິນ`
-              : `Showing ${(currentPage - 1) * pageSize + 1} - ${Math.min(currentPage * pageSize, orders.length)} of ${orders.length} orders`}
-          </span>
+              ? `ສະແດງ ${startEntry} ຫາ ${endEntry} ຈາກທັງໝົດ ${orders.length} ລາຍການ`
+              : `Showing ${startEntry} to ${endEntry} of ${orders.length} entries`}
+          </Typography>
           <Pagination
-            count={totalPages}
-            page={currentPage}
-            onChange={(_, page) => setCurrentPage(page)}
-            size="small"
+            shape="rounded"
             color="primary"
+            variant="tonal"
+            count={totalPages}
+            page={safePage}
+            onChange={(_, page) => setCurrentPage(page)}
+            showFirstButton
+            showLastButton
           />
         </div>
       )}
-    </div>
+    </Card>
   );
 };
 

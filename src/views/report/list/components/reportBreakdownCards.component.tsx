@@ -1,7 +1,28 @@
 "use client";
 
 import React from "react";
+import dynamic from "next/dynamic";
+
+// MUI Imports
+import Grid from "@mui/material/Grid";
+import Card from "@mui/material/Card";
+import CardHeader from "@mui/material/CardHeader";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import LinearProgress from "@mui/material/LinearProgress";
+import { useTheme } from "@mui/material/styles";
+
+// Vuexy Components
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+
+// Types
+import type { ApexOptions } from "apexcharts";
 import { TopSellingItemType, ReportSummaryType } from "../../type/reportType";
+
+const AppReactApexCharts = dynamic(() => import("@/libs/styles/AppReactApexCharts"), {
+  ssr: false,
+});
 
 interface ReportBreakdownCardsProps {
   topItems: TopSellingItemType[];
@@ -14,150 +35,274 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
   summary,
   lang,
 }) => {
+  const theme = useTheme();
   const isLao = lang.startsWith("la");
 
-  const totalAllOrders = summary.paidOrdersCount + summary.cancelledOrdersCount;
-  const paidPercent = totalAllOrders > 0 ? Math.round((summary.paidOrdersCount / totalAllOrders) * 100) : 100;
-  const cancelledPercent = totalAllOrders > 0 ? 100 - paidPercent : 0;
+  const renderRankBadge = (rank: number) => {
+    if (rank === 1) {
+      return (
+        <CustomAvatar size={34} variant="rounded" skin="light" color="warning">
+          <i className="tabler-trophy text-[18px]" />
+        </CustomAvatar>
+      );
+    }
+    if (rank === 2) {
+      return (
+        <CustomAvatar size={34} variant="rounded" skin="light" color="info">
+          <i className="tabler-medal text-[18px]" />
+        </CustomAvatar>
+      );
+    }
+    if (rank === 3) {
+      return (
+        <CustomAvatar size={34} variant="rounded" skin="light" color="secondary">
+          <i className="tabler-award text-[18px]" />
+        </CustomAvatar>
+      );
+    }
+    return (
+      <CustomAvatar size={34} variant="rounded" skin="light" color="primary">
+        <Typography variant="body2" className="font-bold">
+          #{rank}
+        </Typography>
+      </CustomAvatar>
+    );
+  };
+
+  const getTopDishesBarColor = (rank: number): string => {
+    if (rank === 1) return "var(--mui-palette-warning-main)";
+    if (rank === 2) return "var(--mui-palette-info-main)";
+    return "var(--mui-palette-primary-main)";
+  };
+
+  const getTopDishesChipColor = (rank: number): "warning" | "info" | "primary" => {
+    if (rank === 1) return "warning";
+    if (rank === 2) return "info";
+    return "primary";
+  };
+
+  const totalOrders = summary.totalOrdersCount;
+  const paidCount = summary.paidOrdersCount;
+  const activeCount = summary.activeOrdersCount;
+  const cancelledCount = summary.cancelledOrdersCount;
+
+  const getPercentage = (count: number): number => {
+    if (totalOrders <= 0) return 0;
+    return Math.round((count / totalOrders) * 100);
+  };
+
+  const paidPercent = getPercentage(paidCount);
+  const activePercent = getPercentage(activeCount);
+  const cancelledPercent = getPercentage(cancelledCount);
+
+  const donutTotalLabel = isLao ? "ບິນທັງໝົດ" : "Total Orders";
+
+  const donutOptions: ApexOptions = {
+    chart: {
+      type: "donut",
+      parentHeightOffset: 0,
+    },
+    labels: [
+      isLao ? "ຊຳລະແລ້ວ (Paid)" : "Paid",
+      isLao ? "ກຳລັງບໍລິການ (Active)" : "In Progress",
+      isLao ? "ຍົກເລີກ (Cancelled)" : "Cancelled",
+    ],
+    colors: [
+      "var(--mui-palette-success-main)",
+      "var(--mui-palette-warning-main)",
+      "var(--mui-palette-error-main)",
+    ],
+    dataLabels: { enabled: false },
+    legend: {
+      position: "bottom",
+      labels: { colors: "var(--mui-palette-text-primary)" },
+      fontFamily: theme.typography.fontFamily,
+    },
+    stroke: { width: 0 },
+    plotOptions: {
+      pie: {
+        donut: {
+          size: "70%",
+          labels: {
+            show: true,
+            total: {
+              show: true,
+              label: donutTotalLabel,
+              formatter: () => `${totalOrders}`,
+              color: "var(--mui-palette-text-primary)",
+            },
+          },
+        },
+      },
+    },
+  };
+
+  const donutSeries = [paidCount, activeCount, cancelledCount];
+
+  const getDishUnitLabel = (): string => {
+    if (isLao) return "ຈານ";
+    return "qty";
+  };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-      {/* Left (2 Cols): Top 5 Best-Selling Dishes */}
-      <div className="lg:col-span-2 bg-white dark:bg-gray-850 p-4.5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xs flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-3.5">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center">
-                <i className="tabler-crown text-lg" />
+    <Grid container spacing={6}>
+      {/* Left: Top 5 Best-Selling Dishes */}
+      <Grid item xs={12} md={7}>
+        <Card sx={{ height: "100%" }}>
+          <CardHeader
+            avatar={
+              <CustomAvatar skin="light" variant="rounded" color="error" size={36}>
+                <i className="tabler-flame text-[20px]" />
+              </CustomAvatar>
+            }
+            title={isLao ? "5 ອັນດັບອາຫານຂາຍດີທີ່ສຸດ" : "Top 5 Best-Selling Dishes"}
+            subheader={isLao ? "ຈັດອັນດັບຕາມຈຳນວນຈານທີ່ຂາຍແລ້ວ" : "Ranked by paid sales volume"}
+            action={
+              <CustomChip
+                round="true"
+                size="small"
+                variant="tonal"
+                color="warning"
+                label="Top 5"
+              />
+            }
+          />
+          <CardContent className="flex flex-col gap-4">
+            {topItems.length === 0 ? (
+              <div className="py-12 text-center text-textSecondary">
+                <i className="tabler-tools-kitchen-2 text-3xl mb-2 block" />
+                <Typography variant="body2" color="text.secondary">
+                  {isLao ? "ບໍ່ມີຂໍ້ມູນການຂາຍອາຫານໃນຊ່ວງເວລານີ້" : "No paid item sales in this period"}
+                </Typography>
               </div>
-              <h4 className="font-bold text-sm text-gray-800 dark:text-gray-100">
-                {isLao ? "5 ອັນດັບອາຫານຂາຍດີທີ່ສຸດ" : "Top 5 Best-Selling Dishes"}
-              </h4>
-            </div>
-            <span className="text-xs text-gray-400 font-medium">
-              {isLao ? "ຈັດອັນດັບຕາມຍອດຂາຍ" : "Ranked by sales volume"}
-            </span>
-          </div>
-
-          {topItems.length === 0 ? (
-            <div className="py-8 text-center text-gray-400 text-xs">
-              <i className="tabler-tools-kitchen-2 text-2xl mb-1 block" />
-              <span>{isLao ? "ບໍ່ມີຂໍ້ມູນລາຍການອາຫານໃນຊ່ວງເວລານີ້" : "No item sales in this period"}</span>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {topItems.map((item, index) => {
+            ) : (
+              topItems.map((item, index) => {
                 const rank = index + 1;
-                let badgeColor = "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-300";
-                if (rank === 1) {
-                  badgeColor = "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
-                } else if (rank === 2) {
-                  badgeColor = "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200";
-                } else if (rank === 3) {
-                  badgeColor = "bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300";
-                }
+                const barColor = getTopDishesBarColor(rank);
+                const chipColor = getTopDishesChipColor(rank);
 
                 return (
-                  <div key={item.menuItemId || index} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${badgeColor}`}>
-                          {rank}
-                        </span>
-                        <span className="font-semibold text-gray-800 dark:text-gray-100">
+                  <div key={item.menuItemId || index} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        {renderRankBadge(rank)}
+                        <Typography className="font-medium truncate" color="text.primary">
                           {item.menuItemName}
-                        </span>
+                        </Typography>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-gray-500 font-medium">
-                          {item.quantity} {isLao ? "ຈານ" : "qty"}
-                        </span>
-                        <span className="font-bold text-gray-900 dark:text-white">
-                          {item.totalRevenue.toLocaleString()} ₭
-                        </span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Typography variant="body2" color="text.secondary">
+                          {item.quantity} {getDishUnitLabel()}
+                        </Typography>
+                        <CustomChip
+                          round="true"
+                          size="small"
+                          variant="tonal"
+                          color={chipColor}
+                          label={`${item.totalRevenue.toLocaleString()} ₭`}
+                        />
                       </div>
                     </div>
-                    {/* Progress Bar */}
-                    <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-1.5 overflow-hidden">
-                      <div
-                        className="bg-[#2F57AB] h-1.5 rounded-full transition-all duration-500"
-                        style={{ width: `${item.percentage}%` }}
-                      />
-                    </div>
+                    <LinearProgress
+                      variant="determinate"
+                      value={item.percentage}
+                      sx={{
+                        height: 6,
+                        borderRadius: 3,
+                        bgcolor: "var(--mui-palette-action-hover)",
+                        "& .MuiLinearProgress-bar": {
+                          borderRadius: 3,
+                          bgcolor: barColor,
+                        },
+                      }}
+                    />
                   </div>
                 );
-              })}
-            </div>
-          )}
-        </div>
-      </div>
+              })
+            )}
+          </CardContent>
+        </Card>
+      </Grid>
 
-      {/* Right (1 Col): Order Status Summary & Quick Stats */}
-      <div className="bg-white dark:bg-gray-850 p-4.5 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-2xs flex flex-col justify-between">
-        <div>
-          <div className="flex items-center gap-2 mb-3.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center">
-              <i className="tabler-chart-donut text-lg" />
-            </div>
-            <h4 className="font-bold text-sm text-gray-800 dark:text-gray-100">
-              {isLao ? "ສະຖານະບິນ (Bill Status)" : "Order Status Distribution"}
-            </h4>
-          </div>
+      {/* Right: Order Status Distribution Donut + Breakdown */}
+      <Grid item xs={12} md={5}>
+        <Card sx={{ height: "100%" }}>
+          <CardHeader
+            avatar={
+              <CustomAvatar skin="light" variant="rounded" color="warning" size={36}>
+                <i className="tabler-chart-pie-2 text-[20px]" />
+              </CustomAvatar>
+            }
+            title={isLao ? "ສະຖານະບິນ (Order Status)" : "Order Status Distribution"}
+            subheader={isLao ? `ລວມທັງໝົດ ${totalOrders} ບິນ` : `Across ${totalOrders} total orders`}
+          />
+          <CardContent className="flex flex-col gap-4 pt-0">
+            <AppReactApexCharts
+              type="donut"
+              height={220}
+              options={donutOptions}
+              series={donutSeries}
+            />
 
-          <div className="space-y-3 text-xs">
-            {/* Paid Orders */}
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                  {isLao ? "ຊຳລະເງິນສຳເລັດ" : "Paid & Finalized"}
-                </span>
-                <span className="font-bold text-gray-900 dark:text-white">
-                  {summary.paidOrdersCount} ({paidPercent}%)
-                </span>
+            <div className="flex flex-col gap-2.5 pt-2 border-t border-divider">
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <CustomAvatar size={26} variant="rounded" skin="light" color="success">
+                    <i className="tabler-check text-sm" />
+                  </CustomAvatar>
+                  <Typography variant="body2" color="text.primary">
+                    {isLao ? "ຊຳລະເງິນສຳເລັດ (Paid)" : "Paid & Finalized"}
+                  </Typography>
+                </div>
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="success"
+                  label={`${paidCount} (${paidPercent}%)`}
+                />
               </div>
-              <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-emerald-500 h-2 rounded-full"
-                  style={{ width: `${paidPercent}%` }}
+
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <CustomAvatar size={26} variant="rounded" skin="light" color="warning">
+                    <i className="tabler-tools-kitchen-2 text-sm" />
+                  </CustomAvatar>
+                  <Typography variant="body2" color="text.primary">
+                    {isLao ? "ກຳລັງດຳເນີນການ / ເສີບແລ້ວ" : "In Progress / Served"}
+                  </Typography>
+                </div>
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="warning"
+                  label={`${activeCount} (${activePercent}%)`}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <CustomAvatar size={26} variant="rounded" skin="light" color="error">
+                    <i className="tabler-x text-sm" />
+                  </CustomAvatar>
+                  <Typography variant="body2" color="text.primary">
+                    {isLao ? "ຍົກເລີກບິນ (Cancelled)" : "Cancelled"}
+                  </Typography>
+                </div>
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="error"
+                  label={`${cancelledCount} (${cancelledPercent}%)`}
                 />
               </div>
             </div>
-
-            {/* Cancelled Orders */}
-            <div>
-              <div className="flex justify-between font-medium mb-1">
-                <span className="text-gray-600 dark:text-gray-300 flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block" />
-                  {isLao ? "ຍົກເລີກບິນ (Cancelled)" : "Cancelled"}
-                </span>
-                <span className="font-bold text-gray-900 dark:text-white">
-                  {summary.cancelledOrdersCount} ({cancelledPercent}%)
-                </span>
-              </div>
-              <div className="w-full bg-gray-100 dark:bg-gray-800 rounded-full h-2 overflow-hidden">
-                <div
-                  className="bg-rose-500 h-2 rounded-full"
-                  style={{ width: `${cancelledPercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Quick Summary Box */}
-            <div className="pt-3 border-t border-gray-100 dark:border-gray-800 mt-2 space-y-1.5 text-[11px] text-gray-500">
-              <div className="flex justify-between">
-                <span>{isLao ? "ຈຳນວນບິນທັງໝົດ:" : "Total Orders Recorded:"}</span>
-                <span className="font-bold text-gray-800 dark:text-gray-200">{totalAllOrders}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{isLao ? "ອັດຕາຊຳລະສຳເລັດ:" : "Completion Rate:"}</span>
-                <span className="font-bold text-emerald-600">{paidPercent}%</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+          </CardContent>
+        </Card>
+      </Grid>
+    </Grid>
   );
 };
 
