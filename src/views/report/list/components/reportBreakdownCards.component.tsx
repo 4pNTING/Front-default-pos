@@ -144,11 +144,18 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
     return "qty";
   };
 
+  const getTopDishesContentClass = (): string => {
+    if (topItems.length === 0) {
+      return "flex flex-col gap-4 flex-1 justify-center";
+    }
+    return "flex flex-col gap-4 flex-1";
+  };
+
   return (
     <Grid container spacing={6}>
       {/* Left: Top 5 Best-Selling Dishes */}
       <Grid item xs={12} md={7}>
-        <Card sx={{ height: "100%" }}>
+        <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
           <CardHeader
             avatar={
               <CustomAvatar skin="light" variant="rounded" color="error" size={36}>
@@ -167,11 +174,13 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
               />
             }
           />
-          <CardContent className="flex flex-col gap-4">
+          <CardContent className={getTopDishesContentClass()}>
             {topItems.length === 0 ? (
-              <div className="py-12 text-center text-textSecondary">
-                <i className="tabler-tools-kitchen-2 text-3xl mb-2 block" />
-                <Typography variant="body2" color="text.secondary">
+              <div className="flex flex-col items-center justify-center py-12 gap-3 text-textSecondary w-full">
+                <CustomAvatar skin="light" color="secondary" variant="rounded" size={48}>
+                  <i className="tabler-tools-kitchen-2 text-2xl" />
+                </CustomAvatar>
+                <Typography variant="body2" color="text.secondary" className="text-center">
                   {isLao ? "ບໍ່ມີຂໍ້ມູນການຂາຍອາຫານໃນຊ່ວງເວລານີ້" : "No paid item sales in this period"}
                 </Typography>
               </div>

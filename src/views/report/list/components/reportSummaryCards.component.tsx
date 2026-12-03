@@ -118,7 +118,7 @@ export const ReportSummaryCardsComponent: React.FC<ReportSummaryCardsProps> = ({
         <HorizontalWithSubtitle
           title={getDiscountTitle()}
           stats={formatPrice(summary.totalDiscount)}
-          avatarIcon="tabler-discount-2"
+          avatarIcon="tabler-discount"
           avatarColor="error"
           trend={discountTrend}
           trendNumber={isLao ? "ຫຼຸດ" : "Disc"}
