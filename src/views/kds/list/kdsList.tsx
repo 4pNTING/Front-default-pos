@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Link from "next/link";
 import { useQuery, useMutation } from "@apollo/client";
+
+// MUI Imports
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -10,20 +12,28 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Button from "@mui/material/Button";
 
+// Vuexy Components
 import CustomAvatar from "@core/components/mui/Avatar";
+import HorizontalWithSubtitle from "@/components/card-statistics/HorizontalWithSubtitle";
+
+// KDS Components & Store
 import { KdsProps } from "../type/kdsType";
 import { useKdsStore } from "../store/kdsStore";
-import { KdsHeaderComponent } from "./components/kdsHeader.component";
+import { KdsHeaderComponent, KdsStatusCounts } from "./components/kdsHeader.component";
 import { KdsTicketCardComponent } from "./components/kdsTicketCard.component";
 
+// GraphQL Queries & Types
 import { LOAD_ORDER, UPDATE_ORDER_STATUS } from "@/gql/queries/order";
 import { LOAD_TABLE } from "@/gql/queries/table";
+import { LOAD_ZONE } from "@/gql/queries/zone";
 import { LOAD_CATEGORY } from "@/gql/queries/category";
 import { OrderType, POSTableType, IPosOrderStatus, IPosTableStatus } from "@/views/pos/type/posType";
 import { ToastService } from "@/utils/toastService";
 
 export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
-  const { lang, dictionary: dic } = props;
+  const { lang } = props;
+  const isLao = lang.startsWith("la");
+
   const {
     statusFilter,
     setStatusFilter,
@@ -35,13 +45,12 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     setTables,
     setCategories,
     setLastUpdated,
-    setIsRefetching,
   } = useKdsStore();
 
   const [currentTime, setCurrentTime] = useState<number>(Date.now());
   const prevOrdersCountRef = useRef<number>(0);
 
-  // Demo orders state for instant testing
+  // Demo orders state for instant testing (Lao dishes & zones)
   const [demoOrdersList, setDemoOrdersList] = useState<OrderType[]>([
     {
       _id: "demo_1",
@@ -49,28 +58,28 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       tableId: "table_demo_1",
       staffId: "staff_1",
       status: IPosOrderStatus.pending,
-      note: "ບໍ່ໃສ່ຜັກຊີ / ไม่ใส่ผักชี",
-      subTotal: 85000,
+      note: "ບໍ່ໃສ່ຜັກຊີ / ບໍ່ໃສ່ແປ້ງນົວ",
+      subTotal: 285000,
       discount: 0,
-      total: 85000,
+      total: 285000,
       createdAt: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
       items: [
         {
           _id: "item_1",
           menuItemId: "m1",
-          menuItemName: "ຕົ້ມຍຳກຸ້ງ (Tom Yum Kung)",
+          menuItemName: "ຕົ້ມຍຳກຸ້ງນ້ຳຂຸ້ນ",
           quantity: 1,
-          unitPrice: 50000,
-          totalPrice: 50000,
-          note: "ເຜັດໜ້ອຍ / เผ็ดน้อย",
+          unitPrice: 250000,
+          totalPrice: 250000,
+          note: "ເຜັດໜ້ອຍ",
         },
         {
           _id: "item_2",
           menuItemId: "m2",
-          menuItemName: "ເຂົ້າຜັດທະເລ (Seafood Fried Rice)",
-          quantity: 2,
+          menuItemName: "ລາບໄກ່ລາວ",
+          quantity: 1,
           unitPrice: 35000,
-          totalPrice: 70000,
+          totalPrice: 35000,
         },
       ],
     },
@@ -80,27 +89,27 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       tableId: "table_demo_2",
       staffId: "staff_1",
       status: IPosOrderStatus.preparing,
-      subTotal: 65000,
+      subTotal: 205000,
       discount: 0,
-      total: 65000,
+      total: 205000,
       createdAt: new Date(Date.now() - 13 * 60 * 1000).toISOString(),
       items: [
         {
           _id: "item_3",
           menuItemId: "m3",
-          menuItemName: "ລາບໝູ (Larb Moo)",
+          menuItemName: "ປີ້ງໄກ່ສະເຕະ",
           quantity: 1,
-          unitPrice: 40000,
-          totalPrice: 40000,
-          note: "ເຜັດກາງ / เผ็ดปานกลาง",
+          unitPrice: 120000,
+          totalPrice: 120000,
         },
         {
           _id: "item_4",
           menuItemId: "m4",
-          menuItemName: "ຕຳໝາກຮຸ່ງ (Papaya Salad)",
+          menuItemName: "ຕຳໝາກຫຸ່ງລາວ",
           quantity: 1,
-          unitPrice: 25000,
-          totalPrice: 25000,
+          unitPrice: 85000,
+          totalPrice: 85000,
+          note: "ເຜັດກາງ",
         },
       ],
     },
@@ -110,20 +119,20 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       tableId: "table_demo_3",
       staffId: "staff_1",
       status: IPosOrderStatus.preparing,
-      note: "ລູກຄ້າຮີບດ່ວນ / ลูกค้ารีบด่วน",
-      subTotal: 120000,
+      note: "ລູກຄ້າຮີບດ່ວນ",
+      subTotal: 390000,
       discount: 0,
-      total: 120000,
+      total: 390000,
       createdAt: new Date(Date.now() - 24 * 60 * 1000).toISOString(),
       items: [
         {
           _id: "item_5",
           menuItemId: "m5",
-          menuItemName: "ສະເຕັກຊີ້ນງົວ (Beef Steak)",
-          quantity: 2,
-          unitPrice: 60000,
-          totalPrice: 120000,
-          note: "Medium Rare",
+          menuItemName: "ປາແຊລມອນປີ້ງສະໝຸນໄພ",
+          quantity: 1,
+          unitPrice: 390000,
+          totalPrice: 390000,
+          note: "ສຸກກຳລັງດີ",
         },
       ],
     },
@@ -133,29 +142,65 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       tableId: "table_demo_4",
       staffId: "staff_1",
       status: IPosOrderStatus.served,
-      subTotal: 45000,
+      subTotal: 120000,
       discount: 0,
-      total: 45000,
+      total: 120000,
       createdAt: new Date(Date.now() - 35 * 60 * 1000).toISOString(),
       items: [
         {
           _id: "item_6",
           menuItemId: "m6",
-          menuItemName: "ກາເຟເຢັນ (Iced Latte)",
+          menuItemName: "ຊາເຢັນນົມສົດ",
           quantity: 2,
-          unitPrice: 20000,
-          totalPrice: 40000,
+          unitPrice: 60000,
+          totalPrice: 120000,
+          note: "ຫວານໜ້ອຍ",
         },
       ],
     },
   ]);
 
-  const demoTables: POSTableType[] = useMemo(() => [
-    { _id: "table_demo_1", number: "01", zoneId: "z1", zoneName: "VIP Zone", capacity: 4, status: IPosTableStatus.occupied, isActive: "active" },
-    { _id: "table_demo_2", number: "04", zoneId: "z2", zoneName: "Indoor", capacity: 4, status: IPosTableStatus.occupied, isActive: "active" },
-    { _id: "table_demo_3", number: "07", zoneId: "z3", zoneName: "Outdoor", capacity: 6, status: IPosTableStatus.occupied, isActive: "active" },
-    { _id: "table_demo_4", number: "02", zoneId: "z1", zoneName: "Terrace", capacity: 2, status: IPosTableStatus.occupied, isActive: "active" },
-  ], []);
+  const demoTables: POSTableType[] = useMemo(
+    () => [
+      {
+        _id: "table_demo_1",
+        number: "01",
+        zoneId: "z1",
+        zoneName: "ຫ້ອງ VIP 1",
+        capacity: 4,
+        status: IPosTableStatus.occupied,
+        isActive: "active",
+      },
+      {
+        _id: "table_demo_2",
+        number: "04",
+        zoneId: "z2",
+        zoneName: "ຫ້ອງອາຫານຫຼັກ A",
+        capacity: 4,
+        status: IPosTableStatus.occupied,
+        isActive: "active",
+      },
+      {
+        _id: "table_demo_3",
+        number: "07",
+        zoneId: "z3",
+        zoneName: "ລະບຽງກາງແຈ້ງ",
+        capacity: 6,
+        status: IPosTableStatus.occupied,
+        isActive: "active",
+      },
+      {
+        _id: "table_demo_4",
+        number: "02",
+        zoneId: "z4",
+        zoneName: "ໂຊນສວນ",
+        capacity: 2,
+        status: IPosTableStatus.occupied,
+        isActive: "active",
+      },
+    ],
+    []
+  );
 
   // 1. Fetch Orders with Auto-Polling every 5 seconds
   const {
@@ -169,25 +214,24 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
   });
 
   // 2. Fetch Tables
-  const {
-    data: tablesData,
-    loading: tablesLoading,
-    refetch: refetchTables,
-  } = useQuery(LOAD_TABLE, {
+  const { data: tablesData } = useQuery(LOAD_TABLE, {
     variables: { input: { limit: 100, isActive: "active" } },
     fetchPolicy: "cache-and-network",
   });
 
-  // 3. Fetch Categories (Stations)
-  const {
-    data: categoriesData,
-    refetch: refetchCategories,
-  } = useQuery(LOAD_CATEGORY, {
+  // 3. Fetch Zones (for table zone badges)
+  const { data: zonesData } = useQuery(LOAD_ZONE, {
     variables: { input: { limit: 100, isActive: "active" } },
     fetchPolicy: "cache-and-network",
   });
 
-  // 4. Update Order Status Mutation
+  // 4. Fetch Categories (Stations)
+  const { data: categoriesData } = useQuery(LOAD_CATEGORY, {
+    variables: { input: { limit: 100, isActive: "active" } },
+    fetchPolicy: "cache-and-network",
+  });
+
+  // 5. Update Order Status Mutation
   const [updateOrderStatusMutation] = useMutation(UPDATE_ORDER_STATUS);
 
   const rawOrders: OrderType[] = useMemo(() => {
@@ -198,6 +242,10 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     return tablesData?.loadTable?.table || [];
   }, [tablesData]);
 
+  const rawZones: Array<{ _id: string; name: string }> = useMemo(() => {
+    return zonesData?.loadZone?.zone || [];
+  }, [zonesData]);
+
   const rawCategories = useMemo(() => {
     return categoriesData?.loadCategory?.category || [];
   }, [categoriesData]);
@@ -205,7 +253,10 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
   // Sync to Store
   useEffect(() => {
     setOrders(rawOrders);
-  }, [rawOrders, setOrders]);
+    if (ordersData) {
+      setLastUpdated(new Date());
+    }
+  }, [rawOrders, ordersData, setOrders, setLastUpdated]);
 
   useEffect(() => {
     setTables(rawTables);
@@ -225,10 +276,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
 
   // Web Audio Chime on new orders
   const playNewOrderChime = useCallback(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
-    if (!audioEnabled) {
+    if (typeof window === "undefined" || !audioEnabled) {
       return;
     }
     try {
@@ -255,7 +303,6 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     }
   }, [audioEnabled]);
 
-  // Source list: use demo if showDemo is enabled, or fallback to demo if no orders and showDemo toggled
   const activeSourceOrders = useMemo(() => {
     if (showDemo) {
       return demoOrdersList;
@@ -263,10 +310,70 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     return rawOrders;
   }, [showDemo, demoOrdersList, rawOrders]);
 
-  // Filter Active Tickets for KDS
-  const filteredOrders = useMemo(() => {
+  // Station-filtered base orders (for accurate counts & KPIs)
+  const stationOrders = useMemo(() => {
+    if (stationFilter === "all") {
+      return activeSourceOrders;
+    }
     return activeSourceOrders.filter((order) => {
-      // Status filter
+      const items = order.items || [];
+      return items.some((item: any) => item.categoryId === stationFilter);
+    });
+  }, [activeSourceOrders, stationFilter]);
+
+  // Status counts for Tabs & KPI cards
+  const statusCounts: KdsStatusCounts & { urgent: number } = useMemo(() => {
+    let confirmed = 0;
+    let preparing = 0;
+    let served = 0;
+    let allActive = 0;
+    let urgent = 0;
+
+    stationOrders.forEach((order) => {
+      const isPendingOrConfirmed =
+        order.status === IPosOrderStatus.pending || order.status === IPosOrderStatus.confirmed;
+      const isPreparing =
+        order.status === IPosOrderStatus.preparing || order.status === "cooking";
+      const isServed = order.status === IPosOrderStatus.served;
+      const isClosed =
+        order.status === IPosOrderStatus.paid ||
+        order.status === IPosOrderStatus.completed ||
+        order.status === IPosOrderStatus.cancelled;
+
+      if (isPendingOrConfirmed) {
+        confirmed += 1;
+      }
+      if (isPreparing) {
+        preparing += 1;
+      }
+      if (isServed) {
+        served += 1;
+      }
+      if (!isClosed) {
+        allActive += 1;
+      }
+
+      if ((isPendingOrConfirmed || isPreparing) && order.createdAt) {
+        const mins = Math.floor((currentTime - new Date(order.createdAt).getTime()) / 60000);
+        if (mins >= 20) {
+          urgent += 1;
+        }
+      }
+    });
+
+    return {
+      allActive,
+      confirmed,
+      preparing,
+      served,
+      all: stationOrders.length,
+      urgent,
+    };
+  }, [stationOrders, currentTime]);
+
+  // Filter Active Tickets for KDS board
+  const filteredOrders = useMemo(() => {
+    return stationOrders.filter((order) => {
       if (statusFilter === "all") {
         return true;
       }
@@ -297,21 +404,9 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           return false;
         }
       }
-
-      // Station filter
-      if (stationFilter !== "all") {
-        const items = order.items || [];
-        const hasMatchingItem = items.some((item: any) => {
-          return item.categoryId === stationFilter;
-        });
-        if (!hasMatchingItem) {
-          return false;
-        }
-      }
-
       return true;
     });
-  }, [activeSourceOrders, statusFilter, stationFilter]);
+  }, [stationOrders, statusFilter]);
 
   // Detect incoming orders and trigger audio alert
   useEffect(() => {
@@ -321,26 +416,8 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     prevOrdersCountRef.current = filteredOrders.length;
   }, [filteredOrders.length, playNewOrderChime]);
 
-  // Manual Refresh Handler
-  const handleRefresh = async () => {
-    setIsRefetching(true);
-    try {
-      await Promise.all([
-        refetchOrders(),
-        refetchTables(),
-        refetchCategories(),
-      ]);
-      setLastUpdated(new Date());
-    } catch (err: any) {
-      ToastService.error(err?.message || "Failed to refresh");
-    } finally {
-      setIsRefetching(false);
-    }
-  };
-
   // Status transition handler from tickets
   const handleUpdateStatus = async (order: OrderType, newStatus: string) => {
-    // If it's a demo order, update local demo state
     if (order._id.startsWith("demo_")) {
       setDemoOrdersList((prev) =>
         prev.map((o) => {
@@ -351,14 +428,13 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
         })
       );
       if (newStatus === IPosOrderStatus.preparing) {
-        ToastService.success(lang === "la" ? "ເລີ່ມປຸງແຕ່ງອໍເດີແລ້ວ" : "เริ่มปรุงอาหารแล้ว");
+        ToastService.success(isLao ? "ເລີ່ມປຸງແຕ່ງອໍເດີແລ້ວ" : "เริ่มปรุงอาหารแล้ว");
       } else if (newStatus === IPosOrderStatus.served) {
-        ToastService.success(lang === "la" ? "ເສີບອາຫານຮຽບຮ້ອຍ" : "เสิร์ฟอาหารเรียบร้อย");
+        ToastService.success(isLao ? "ເສີບອາຫານຮຽບຮ້ອຍ" : "เสิร์ฟอาหารเรียบร้อย");
       }
       return;
     }
 
-    // Real backend mutation
     try {
       await updateOrderStatusMutation({
         variables: {
@@ -372,9 +448,9 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       setLastUpdated(new Date());
 
       if (newStatus === IPosOrderStatus.preparing) {
-        ToastService.success(lang === "la" ? "ເລີ່ມປຸງແຕ່ງອໍເດີແລ້ວ" : "เริ่มปรุงอาหารแล้ว");
+        ToastService.success(isLao ? "ເລີ່ມປຸງແຕ່ງອໍເດີແລ້ວ" : "เริ่มปรุงอาหารแล้ว");
       } else if (newStatus === IPosOrderStatus.served) {
-        ToastService.success(lang === "la" ? "ເສີບອາຫານຮຽບຮ້ອຍ" : "เสิร์ฟอาหารเรียบร้อย");
+        ToastService.success(isLao ? "ເສີບອາຫານຮຽບຮ້ອຍ" : "เสิร์ฟอาหารเรียบร้อย");
       }
     } catch (err: any) {
       ToastService.error(err?.message || "Failed to update status");
@@ -392,6 +468,14 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     return demoTables.find((t) => t._id === tableId);
   };
 
+  const getZoneNameByTable = (table?: POSTableType): string => {
+    if (!table) return "";
+    if (table.zoneName) return table.zoneName;
+    const foundZone = rawZones.find((z) => z._id === table.zoneId);
+    if (foundZone) return foundZone.name;
+    return "";
+  };
+
   const isLoadingInitial = ordersLoading && rawOrders.length === 0 && !showDemo;
 
   if (isLoadingInitial) {
@@ -399,40 +483,42 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <CircularProgress size={44} color="warning" />
         <Typography variant="body1" color="text.secondary">
-          {lang === "la" ? "ກຳລັງໂຫຼດຂໍ້ມູນຄົວ (KDS)..." : "กำลังโหลดข้อมูลครัว (KDS)..."}
+          {isLao ? "ກຳລັງໂຫຼດຂໍ້ມູນຄົວ (KDS)..." : "กำลังโหลดข้อมูลครัว (KDS)..."}
         </Typography>
       </div>
     );
   }
 
-  // Render empty state card
+  const getUrgentTrend = (): string => {
+    if (statusCounts.urgent > 0) return "negative";
+    return "positive";
+  };
+
   const renderEmptyState = () => {
     if (rawOrders.length > 0 && !showDemo) {
       return (
-        <Card sx={{ borderRadius: 3 }}>
+        <Card>
           <CardContent className="flex flex-col items-center justify-center py-16 text-center gap-3">
-            <CustomAvatar skin="light" variant="rounded" color="info" size={72}>
-              <i className="tabler-checkup-list text-[38px]" />
+            <CustomAvatar skin="light" variant="rounded" color="info" size={64}>
+              <i className="tabler-checkup-list text-[34px]" />
             </CustomAvatar>
             <Typography variant="h5" className="font-bold">
-              {lang === "la"
-                ? "ບໍ່ມີອໍເດີທີ່ຄ້າງປຸງແຕ່ງໃນຄິວ"
-                : "ไม่มีออเดอร์ที่ค้างปรุงในคิว"}
+              {isLao ? "ບໍ່ມີອໍເດີທີ່ຄ້າງປຸງແຕ່ງໃນຄິວ" : "ไม่มีออเดอร์ที่ค้างปรุงในคิว"}
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 460 }}>
-              {lang === "la"
-                ? `ມີອໍເດີໃນລະບົບ ${rawOrders.length} ລາຍການ ແຕ່ທຸກລາຍການຖືກຊຳລະເງິນ ຫຼື ເສີບຄົບຖ້ວນແລ້ວ. ທ່ານສາມາດເລືອກແຖບ "ອໍເດີທັງໝົດ" ເພື່ອກວດສອບປະຫວັດໄດ້.`
-                : `มีออเดอร์ในระบบ ${rawOrders.length} รายการ แต่ทุกรายการถูกชำระเงินหรือเสิร์ฟครบถ้วนแล้ว คุณสามารถเลือกแท็บ "ออเดอร์ทั้งหมด" เพื่อตรวจสอบประวัติได้`}
+              {isLao
+                ? `ມີອໍເດີໃນລະບົບ ${rawOrders.length} ລາຍການ ແຕ່ທຸກລາຍການຖືກຊຳລະເງິນ ຫຼື ເສີບຄົບຖ້ວນແລ້ວ. ທ່ານສາມາດເລືອກແຖບ "ທັງໝົດ" ເພື່ອກວດສອບໄດ້.`
+                : `มีออเดอร์ในระบบ ${rawOrders.length} รายการ แต่ทุกรายการถูกชำระเงินหรือเสิร์ฟครบถ้วนแล้ว คุณสามารถเลือกแท็บ "ทั้งหมด" เพื่อตรวจสอบได้`}
             </Typography>
-            <div className="flex items-center gap-2 mt-3 flex-wrap justify-center">
+            <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
               <Button
                 variant="contained"
-                color="secondary"
+                color="primary"
                 size="small"
                 startIcon={<i className="tabler-list-details" />}
                 onClick={() => setStatusFilter("all")}
               >
-                {lang === "la"
+                {isLao
                   ? `ເບິ່ງອໍເດີທັງໝົດ (${rawOrders.length})`
                   : `ดูออเดอร์ทั้งหมด (${rawOrders.length})`}
               </Button>
@@ -443,16 +529,16 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
                 startIcon={<i className="tabler-eye" />}
                 onClick={() => setShowDemo(true)}
               >
-                {lang === "la" ? "ເປີດອໍເດີຕົວຢ່າງ (Demo)" : "เปิดออเดอร์ตัวอย่าง (Demo)"}
+                {isLao ? "ເປີດອໍເດີຕົວຢ່າງ" : "เปิดออเดอร์ตัวอย่าง"}
               </Button>
               <Link href={`/${lang}/pos`} passHref>
                 <Button
                   variant="tonal"
-                  color="primary"
+                  color="secondary"
                   size="small"
                   startIcon={<i className="tabler-cash-register" />}
                 >
-                  {lang === "la" ? "ສັ່ງອໍເດີໃໝ່ໃນ POS" : "สั่งออเดอร์ใหม่ใน POS"}
+                  {isLao ? "ສັ່ງອໍເດີໃໝ່ໃນ POS" : "สั่งออเดอร์ใหม่ใน POS"}
                 </Button>
               </Link>
             </div>
@@ -462,20 +548,20 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     }
 
     return (
-      <Card sx={{ borderRadius: 3 }}>
+      <Card>
         <CardContent className="flex flex-col items-center justify-center py-16 text-center gap-3">
-          <CustomAvatar skin="light" variant="rounded" color="success" size={72}>
-            <i className="tabler-soup text-[38px]" />
+          <CustomAvatar skin="light" variant="rounded" color="success" size={64}>
+            <i className="tabler-soup text-[34px]" />
           </CustomAvatar>
           <Typography variant="h5" className="font-bold">
-            {lang === "la" ? "ຄິວອາຫານໃນຄົວວ່າງ!" : "คิวอาหารในครัวว่าง!"}
+            {isLao ? "ຄິວອາຫານໃນຄົວວ່າງ!" : "คิวอาหารในครัวว่าง!"}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 460 }}>
-            {lang === "la"
-              ? "ຍັງບໍ່ມີອໍເດີທີ່ກຳລັງປຸງແຕ່ງ. ອໍເດີໃໝ່ຈາກໜ້າຮ້ານ POS ຈະສະແດງຢູ່ນີ້ອັດຕະໂນມັດ ພ້ອມສຽງແຈ້ງເຕືອນ ຫຼື ທ່ານສາມາດເປີດອໍເດີຕົວຢ່າງເພື່ອທົດລອງລະບົບໄດ້."
-              : "ยังไม่มีออเดอร์ที่กำลังปรุง ออเดอร์ใหม่จากหน้าร้าน POS จะปรากฏที่นี่อัตโนมัติพร้อมเสียงเตือน หรือคุณสามารถเปิดออเดอร์ตัวอย่างเพื่อทดลองระบบได้"}
+            {isLao
+              ? "ຍັງບໍ່ມີອໍເດີທີ່ກຳລັງປຸງແຕ່ງ. ອໍເດີໃໝ່ຈາກໜ້າຮ້ານ POS ຈະສະແດງຢູ່ນີ້ອັດຕະໂນມັດ ພ້ອມສຽງແຈ້ງເຕືອນ."
+              : "ยังไม่มีออเดอร์ที่กำลังปรุง ออเดอร์ใหม่จากหน้าร้าน POS จะปรากฏที่นี่อัตโนมัติพร้อมเสียงเตือน"}
           </Typography>
-          <div className="flex items-center gap-2 mt-3 flex-wrap justify-center">
+          <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
             <Button
               variant="contained"
               color="warning"
@@ -483,7 +569,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
               startIcon={<i className="tabler-eye" />}
               onClick={() => setShowDemo(true)}
             >
-              {lang === "la" ? "ເປີດອໍເດີຕົວຢ່າງ (Demo Tickets)" : "เปิดออเดอร์ตัวอย่าง (Demo Tickets)"}
+              {isLao ? "ເປີດອໍເດີຕົວຢ່າງ" : "เปิดออเดอร์ตัวอย่าง"}
             </Button>
             <Link href={`/${lang}/pos`} passHref>
               <Button
@@ -492,7 +578,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
                 size="small"
                 startIcon={<i className="tabler-cash-register" />}
               >
-                {lang === "la" ? "ໄປໜ້າ POS ເພື່ອສັ່ງອາຫານ" : "ไปหน้า POS เพื่อสั่งอาหาร"}
+                {isLao ? "ໄປໜ້າ POS ເພື່ອສັ່ງອາຫານ" : "ไปหน้า POS เพื่อสั่งอาหาร"}
               </Button>
             </Link>
           </div>
@@ -502,37 +588,104 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
   };
 
   return (
-    <div className="flex flex-col gap-6 w-full">
-      {/* 1. KDS Header & Controls Bar */}
-      <KdsHeaderComponent
-        props={props}
-        onRefresh={handleRefresh}
-        totalTickets={filteredOrders.length}
-      />
+    <Grid container spacing={6}>
+      {/* 1. KDS Header & Vuexy Pill Tabs */}
+      <Grid item xs={12}>
+        <KdsHeaderComponent
+          props={props}
+          totalTickets={filteredOrders.length}
+          counts={statusCounts}
+        />
+      </Grid>
 
-      {/* 2. Tickets Grid Display */}
-      {filteredOrders.length === 0 ? (
-        renderEmptyState()
-      ) : (
-        <Grid container spacing={4}>
-          {filteredOrders.map((order) => {
-            const table = getTableById(order.tableId);
+      {/* 2. Vuexy KPI Summary Row */}
+      <Grid item xs={12}>
+        <Grid container spacing={6}>
+          <Grid item xs={12} sm={6} lg={3}>
+            <div onClick={() => setStatusFilter("confirmed")} className="cursor-pointer">
+              <HorizontalWithSubtitle
+                title={isLao ? "ອໍເດີໃໝ່ (ລໍຖ້າປຸງ)" : "ออเดอร์ใหม่ (รอปรุง)"}
+                stats={`${statusCounts.confirmed}`}
+                avatarIcon="tabler-clock"
+                avatarColor="info"
+                trend="positive"
+                trendNumber={isLao ? "ລໍຖ້າ" : "New"}
+                subtitle={isLao ? "ກົດເພື່ອກັ່ນຕອງອໍເດີໃໝ່" : "คลิกเพื่อกรองออเดอร์ใหม่"}
+              />
+            </div>
+          </Grid>
 
-            return (
-              <Grid item xs={12} sm={6} md={4} lg={3} xl={2.4} key={order._id}>
-                <KdsTicketCardComponent
-                  order={order}
-                  table={table}
-                  currentTime={currentTime}
-                  lang={lang}
-                  onUpdateStatus={handleUpdateStatus}
-                />
-              </Grid>
-            );
-          })}
+          <Grid item xs={12} sm={6} lg={3}>
+            <div onClick={() => setStatusFilter("preparing")} className="cursor-pointer">
+              <HorizontalWithSubtitle
+                title={isLao ? "ກຳລັງປຸງແຕ່ງ" : "กำลังปรุงอาหาร"}
+                stats={`${statusCounts.preparing}`}
+                avatarIcon="tabler-flame"
+                avatarColor="warning"
+                trend="positive"
+                trendNumber={isLao ? "ໃນຄົວ" : "Active"}
+                subtitle={isLao ? "ກຳລັງປຸງຢູ່ໃນເຮືອນຄົວ" : "กำลังทำอาหารในครัว"}
+              />
+            </div>
+          </Grid>
+
+          <Grid item xs={12} sm={6} lg={3}>
+            <div onClick={() => setStatusFilter("served")} className="cursor-pointer">
+              <HorizontalWithSubtitle
+                title={isLao ? "ເສີບສຳເລັດແລ້ວ" : "เสิร์ฟสำเร็จแล้ว"}
+                stats={`${statusCounts.served}`}
+                avatarIcon="tabler-circle-check"
+                avatarColor="success"
+                trend="positive"
+                trendNumber={isLao ? "ສຳເລັດ" : "Done"}
+                subtitle={isLao ? "ຍົກເສີບເຖິງໂຕະລູກຄ້າແລ້ວ" : "เสิร์ฟถึงโต๊ะลูกค้าแล้ว"}
+              />
+            </div>
+          </Grid>
+
+          <Grid item xs={12} sm={6} lg={3}>
+            <div onClick={() => setStatusFilter("all_active")} className="cursor-pointer">
+              <HorizontalWithSubtitle
+                title={isLao ? "ລ່າຊ້າ / ຮີບດ່ວນ" : "ล่าช้า / เร่งด่วน"}
+                stats={`${statusCounts.urgent}`}
+                avatarIcon="tabler-alert-triangle"
+                avatarColor="error"
+                trend={getUrgentTrend()}
+                trendNumber=">20m"
+                subtitle={isLao ? "ອໍເດີທີ່ລໍຖ້າເກີນ 20 ນາທີ" : "ออเดอร์ที่รอเกิน 20 นาที"}
+              />
+            </div>
+          </Grid>
         </Grid>
-      )}
-    </div>
+      </Grid>
+
+      {/* 3. Tickets Grid Display */}
+      <Grid item xs={12}>
+        {filteredOrders.length === 0 ? (
+          renderEmptyState()
+        ) : (
+          <Grid container spacing={6}>
+            {filteredOrders.map((order) => {
+              const table = getTableById(order.tableId);
+              const zoneName = getZoneNameByTable(table);
+
+              return (
+                <Grid item xs={12} sm={6} lg={4} xl={3} key={order._id}>
+                  <KdsTicketCardComponent
+                    order={order}
+                    table={table}
+                    zoneName={zoneName}
+                    currentTime={currentTime}
+                    lang={lang}
+                    onUpdateStatus={handleUpdateStatus}
+                  />
+                </Grid>
+              );
+            })}
+          </Grid>
+        )}
+      </Grid>
+    </Grid>
   );
 };
 

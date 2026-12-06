@@ -2,35 +2,51 @@
 
 import React from "react";
 import Link from "next/link";
+
+// MUI Imports
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
 import Breadcrumbs from "@mui/material/Breadcrumbs";
 import MenuItem from "@mui/material/MenuItem";
-import Select from "@mui/material/Select";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
+import Tab from "@mui/material/Tab";
+import TabContext from "@mui/lab/TabContext";
 
+// Vuexy Components
 import CustomAvatar from "@core/components/mui/Avatar";
 import CustomChip from "@core/components/mui/Chip";
+import CustomIconButton from "@core/components/mui/IconButton";
+import CustomTextField from "@core/components/mui/TextField";
+import CustomTabList from "@core/components/mui/TabList";
+
+// Store & Types
 import { useKdsStore } from "../../store/kdsStore";
 import { KdsProps, KdsStatusFilter } from "../../type/kdsType";
 
+export interface KdsStatusCounts {
+  allActive: number;
+  confirmed: number;
+  preparing: number;
+  served: number;
+  all: number;
+}
+
 interface KdsHeaderProps {
   props: KdsProps;
-  onRefresh: () => Promise<void>;
   totalTickets: number;
+  counts: KdsStatusCounts;
 }
 
 export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
   props,
-  onRefresh,
   totalTickets,
+  counts,
 }) => {
   const { lang, dictionary: dic } = props;
+  const isLao = lang.startsWith("la");
+
   const {
     statusFilter,
     setStatusFilter,
@@ -43,7 +59,6 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
     setIsFullscreen,
     showDemo,
     setShowDemo,
-    isRefetching,
     lastUpdated,
   } = useKdsStore();
 
@@ -65,14 +80,17 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
   };
 
   const getBreadcrumbHome = (): string => {
-    if (lang === "la") {
+    if (dic?.pageBreadcrumbs?.homePage) {
+      return dic.pageBreadcrumbs.homePage;
+    }
+    if (isLao) {
       return "ໜ້າຫຼັກ";
     }
     return "หน้าหลัก";
   };
 
   const getKdsTitle = (): string => {
-    if (lang === "la") {
+    if (isLao) {
       return "ລະບົບຈໍສະແດງຜົນໃນຄົວ (KDS)";
     }
     return "ระบบจอแสดงผลในครัว (KDS)";
@@ -80,105 +98,100 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
 
   const getKdsSubtitle = (): string => {
     const timeStr = lastUpdated.toLocaleTimeString();
-    if (lang === "la") {
+    if (isLao) {
       return `ອັບເດດອໍເດີຄົວອັດຕະໂນມັດ • ລ່າສຸດ: ${timeStr}`;
     }
     return `อัปเดตออเดอร์ครัวอัตโนมัติ • ล่าสุด: ${timeStr}`;
   };
 
   const getTicketCountLabel = (): string => {
-    if (lang === "la") {
+    if (isLao) {
       return `${totalTickets} ອໍເດີ`;
     }
     return `${totalTickets} ออเดอร์`;
   };
 
-  const getStationLabel = (): string => {
-    if (lang === "la") {
-      return "ສເຕຊັ່ນຄົວ";
-    }
-    return "สเตชั่นครัว";
-  };
-
   const getAllStationsText = (): string => {
-    if (lang === "la") {
-      return "ທຸກສເຕຊັ່ນ (All Stations)";
+    if (isLao) {
+      return "ທຸກສເຕຊັ່ນຄົວ (All)";
     }
-    return "ทุกสเตชั่น (All Stations)";
+    return "ทุกสเตชั่นครัว (All)";
   };
 
   const getSoundTooltip = (): string => {
     if (audioEnabled) {
-      if (lang === "la") {
-        return "ປິດສຽງເຕືອນ";
-      }
-      return "ปิดเสียงเตือน";
+      if (isLao) return "ປິດສຽງເຕືອນອໍເດີໃໝ່";
+      return "ปิดเสียงเตือนออเดอร์ใหม่";
     }
-    if (lang === "la") {
-      return "ເປີດສຽງເຕືອນ";
-    }
-    return "เปิดเสียงเตือน";
+    if (isLao) return "ເປີດສຽງເຕືອນອໍເດີໃໝ່";
+    return "เปิดเสียงเตือนออเดอร์ใหม่";
   };
 
   const getFullscreenTooltip = (): string => {
     if (isFullscreen) {
-      if (lang === "la") {
-        return "ອອກຈາກໂໝດເຕັມຈໍ";
-      }
+      if (isLao) return "ອອກຈາກໂໝດເຕັມຈໍ";
       return "ออกจากโหมดเต็มจอ";
     }
-    if (lang === "la") {
-      return "ເປີດໂໝດເຕັມຈໍ (Fullscreen)";
-    }
+    if (isLao) return "ເປີດໂໝດເຕັມຈໍ (Fullscreen)";
     return "เปิดโหมดเต็มจอ (Fullscreen)";
   };
 
   const getPosButtonLabel = (): string => {
-    if (lang === "la") {
-      return "ໜ້າ POS";
-    }
+    if (isLao) return "ໜ້າ POS";
     return "หน้า POS";
-  };
-
-  const getRefreshIconClass = (): string => {
-    if (isRefetching) {
-      return "tabler-refresh animate-spin";
-    }
-    return "tabler-refresh";
-  };
-
-  const getFilterButtonVariant = (filterKey: KdsStatusFilter): "contained" | "tonal" => {
-    if (statusFilter === filterKey) {
-      return "contained";
-    }
-    return "tonal";
   };
 
   const getDemoButtonText = (): string => {
     if (showDemo) {
-      if (lang === "la") {
-        return "ປິດອໍເດີຕົວຢ່າງ";
-      }
-      return "ปิดออเดอร์ตัวอย่าง";
+      if (isLao) return "ປິດຕົວຢ່າງ";
+      return "ปิดตัวอย่าง";
     }
-    if (lang === "la") {
-      return "ອໍເດີຕົວຢ່າງ";
-    }
+    if (isLao) return "ອໍເດີຕົວຢ່າງ";
     return "ออเดอร์ตัวอย่าง";
   };
 
   const getDemoButtonIcon = (): string => {
-    if (showDemo) {
-      return "tabler-eye-check";
-    }
+    if (showDemo) return "tabler-eye-check";
     return "tabler-eye";
   };
+
+  const getDemoButtonVariant = (): "contained" | "tonal" => {
+    if (showDemo) return "contained";
+    return "tonal";
+  };
+
+  const getSoundButtonColor = (): "success" | "secondary" => {
+    if (audioEnabled) return "success";
+    return "secondary";
+  };
+
+  const getSoundIcon = (): string => {
+    if (audioEnabled) return "tabler-volume";
+    return "tabler-volume-off";
+  };
+
+  const getFullscreenIcon = (): string => {
+    if (isFullscreen) return "tabler-minimize";
+    return "tabler-maximize";
+  };
+
+  const handleTabChange = (_: React.SyntheticEvent, newValue: string) => {
+    setStatusFilter(newValue as KdsStatusFilter);
+  };
+
+  const renderTabLabel = (icon: string, label: string, count: number) => (
+    <div className="flex items-center gap-2">
+      <i className={`${icon} text-base`} />
+      <span>{label}</span>
+      <span className="text-xs font-bold opacity-80">({count})</span>
+    </div>
+  );
 
   return (
     <Card>
       <CardContent className="flex flex-col gap-4 p-5">
         {/* Top Row: Breadcrumbs, Title & Global Actions */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex flex-col gap-2">
             <Breadcrumbs
               separator={<span style={{ margin: "0 8px" }}>›</span>}
@@ -188,7 +201,7 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
                 className="text-textSecondary hover:underline hover:underline-offset-1 text-sm"
                 href={`/${lang}`}
               >
-                {dic?.pageBreadcrumbs?.homePage || getBreadcrumbHome()}
+                {getBreadcrumbHome()}
               </Link>
               <Typography color="text.primary" className="font-semibold text-sm">
                 {getKdsTitle()}
@@ -200,7 +213,7 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
                 <i className="tabler-tools-kitchen-2 text-[26px]" />
               </CustomAvatar>
               <div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Typography variant="h4" className="font-bold">
                     {getKdsTitle()}
                   </Typography>
@@ -220,54 +233,47 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
             </div>
           </div>
 
-          {/* Quick Action Buttons */}
+          {/* Quick Action Controls (Vuexy Components) */}
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Station Dropdown */}
-            <FormControl size="small" sx={{ minWidth: 170 }}>
-              <InputLabel id="kds-station-select-label">{getStationLabel()}</InputLabel>
-              <Select
-                labelId="kds-station-select-label"
-                value={stationFilter}
-                label={getStationLabel()}
-                onChange={(e) => setStationFilter(e.target.value)}
-              >
-                <MenuItem value="all">{getAllStationsText()}</MenuItem>
-                {categories.map((c) => (
-                  <MenuItem key={c._id} value={c._id}>
-                    {c.name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <CustomTextField
+              select
+              size="small"
+              value={stationFilter}
+              onChange={(e) => setStationFilter(e.target.value)}
+              sx={{ minWidth: 190 }}
+            >
+              <MenuItem value="all">{getAllStationsText()}</MenuItem>
+              {categories.map((c) => (
+                <MenuItem key={c._id} value={c._id}>
+                  {c.name}
+                </MenuItem>
+              ))}
+            </CustomTextField>
 
-            {/* Sound Toggle */}
             <Tooltip title={getSoundTooltip()}>
-              <IconButton
+              <CustomIconButton
+                variant="tonal"
+                color={getSoundButtonColor()}
                 onClick={() => setAudioEnabled(!audioEnabled)}
-                color={audioEnabled ? "success" : "secondary"}
-                sx={{
-                  border: "1px solid",
-                  borderColor: audioEnabled ? "success.main" : "divider",
-                }}
+                aria-label={getSoundTooltip()}
               >
-                <i className={audioEnabled ? "tabler-volume" : "tabler-volume-off"} />
-              </IconButton>
+                <i className={getSoundIcon()} />
+              </CustomIconButton>
             </Tooltip>
 
-            {/* Fullscreen Button */}
             <Tooltip title={getFullscreenTooltip()}>
-              <IconButton
-                onClick={toggleFullscreen}
+              <CustomIconButton
+                variant="tonal"
                 color="secondary"
-                sx={{ border: "1px solid", borderColor: "divider" }}
+                onClick={toggleFullscreen}
+                aria-label={getFullscreenTooltip()}
               >
-                <i className={isFullscreen ? "tabler-minimize" : "tabler-maximize"} />
-              </IconButton>
+                <i className={getFullscreenIcon()} />
+              </CustomIconButton>
             </Tooltip>
 
-            {/* Demo Orders Button */}
             <Button
-              variant={showDemo ? "contained" : "tonal"}
+              variant={getDemoButtonVariant()}
               color="warning"
               onClick={() => setShowDemo(!showDemo)}
               startIcon={<i className={getDemoButtonIcon()} />}
@@ -275,10 +281,9 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
               {getDemoButtonText()}
             </Button>
 
-            {/* Back to POS Button */}
             <Link href={`/${lang}/pos`} passHref>
               <Button
-                variant="tonal"
+                variant="contained"
                 color="primary"
                 startIcon={<i className="tabler-cash-register" />}
               >
@@ -288,59 +293,63 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
           </div>
         </div>
 
-        {/* Bottom Row: Status Filter Tabs */}
-        <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-divider">
-          <Button
-            size="small"
-            variant={getFilterButtonVariant("all_active")}
-            color="warning"
-            onClick={() => setStatusFilter("all_active")}
-            startIcon={<i className="tabler-flame" />}
-          >
-            {lang === "la" ? "ທັງໝົດທີ່ຕ້ອງປຸງ" : "ทั้งหมดที่ต้องปรุง"}
-          </Button>
-
-          <Button
-            size="small"
-            variant={getFilterButtonVariant("confirmed")}
-            color="info"
-            onClick={() => setStatusFilter("confirmed")}
-            startIcon={<i className="tabler-clock" />}
-          >
-            {lang === "la" ? "ອໍເດີໃໝ່ (New)" : "ออเดอร์ใหม่ (New)"}
-          </Button>
-
-          <Button
-            size="small"
-            variant={getFilterButtonVariant("preparing")}
-            color="primary"
-            onClick={() => setStatusFilter("preparing")}
-            startIcon={<i className="tabler-tools-kitchen-2" />}
-          >
-            {lang === "la" ? "ກຳລັງປຸງ (Cooking)" : "กำลังปรุง (Cooking)"}
-          </Button>
-
-          <Button
-            size="small"
-            variant={getFilterButtonVariant("served")}
-            color="success"
-            onClick={() => setStatusFilter("served")}
-            startIcon={<i className="tabler-check" />}
-          >
-            {lang === "la" ? "ເສີບແລ້ວ (Served)" : "เสิร์ฟแล้ว (Served)"}
-          </Button>
-
-          <Button
-            size="small"
-            variant={getFilterButtonVariant("all")}
-            color="secondary"
-            onClick={() => setStatusFilter("all")}
-            startIcon={<i className="tabler-list-details" />}
-          >
-            {lang === "la" ? "ອໍເດີທັງໝົດ (All)" : "ออเดอร์ทั้งหมด (All)"}
-          </Button>
+        {/* Bottom Row: Vuexy Pill Tabs */}
+        <div className="pt-3 border-t border-divider">
+          <TabContext value={statusFilter}>
+            <CustomTabList
+              pill="true"
+              color="primary"
+              variant="scrollable"
+              scrollButtons="auto"
+              onChange={handleTabChange}
+              aria-label="KDS Status Filter Tabs"
+            >
+              <Tab
+                value="all_active"
+                label={renderTabLabel(
+                  "tabler-flame",
+                  isLao ? "ທັງໝົດທີ່ຕ້ອງປຸງ" : "ทั้งหมดที่ต้องปรุง",
+                  counts.allActive
+                )}
+              />
+              <Tab
+                value="confirmed"
+                label={renderTabLabel(
+                  "tabler-clock",
+                  isLao ? "ອໍເດີໃໝ່" : "ออเดอร์ใหม่",
+                  counts.confirmed
+                )}
+              />
+              <Tab
+                value="preparing"
+                label={renderTabLabel(
+                  "tabler-tools-kitchen-2",
+                  isLao ? "ກຳລັງປຸງ" : "กำลังปรุง",
+                  counts.preparing
+                )}
+              />
+              <Tab
+                value="served"
+                label={renderTabLabel(
+                  "tabler-check",
+                  isLao ? "ເສີບແລ້ວ" : "เสิร์ฟแล้ว",
+                  counts.served
+                )}
+              />
+              <Tab
+                value="all"
+                label={renderTabLabel(
+                  "tabler-list-details",
+                  isLao ? "ທັງໝົດ" : "ทั้งหมด",
+                  counts.all
+                )}
+              />
+            </CustomTabList>
+          </TabContext>
         </div>
       </CardContent>
     </Card>
   );
 };
+
+export default KdsHeaderComponent;

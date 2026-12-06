@@ -1,16 +1,25 @@
 "use client";
 
 import React from "react";
+
+// MUI Imports
 import Card from "@mui/material/Card";
+import CardHeader from "@mui/material/CardHeader";
 import CardContent from "@mui/material/CardContent";
+import CardActions from "@mui/material/CardActions";
+import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import Button from "@mui/material/Button";
-import IconButton from "@mui/material/IconButton";
 import Tooltip from "@mui/material/Tooltip";
-import Checkbox from "@mui/material/Checkbox";
+import Alert from "@mui/material/Alert";
+import LinearProgress from "@mui/material/LinearProgress";
+
+// Vuexy Components
 import CustomChip from "@core/components/mui/Chip";
 import CustomAvatar from "@core/components/mui/Avatar";
+import CustomIconButton from "@core/components/mui/IconButton";
 
+// Store, Types & Utils
 import { useKdsStore } from "../../store/kdsStore";
 import { usePrinterStore } from "@/views/pos/store/printerStore";
 import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
@@ -20,6 +29,7 @@ import { ToastService } from "@/utils/toastService";
 interface KdsTicketCardProps {
   order: OrderType;
   table?: POSTableType;
+  zoneName?: string;
   currentTime: number;
   lang: string;
   onUpdateStatus: (order: OrderType, newStatus: string) => Promise<void>;
@@ -28,12 +38,20 @@ interface KdsTicketCardProps {
 export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
   order,
   table,
+  zoneName,
   currentTime,
   lang,
   onUpdateStatus,
 }) => {
+  const isLao = lang.startsWith("la");
   const { checkedItems, toggleItemCheck } = useKdsStore();
   const { printKitchenTicketDirect } = usePrinterStore();
+
+  const isCompletedState =
+    order.status === IPosOrderStatus.served ||
+    order.status === IPosOrderStatus.paid ||
+    order.status === IPosOrderStatus.completed ||
+    order.status === IPosOrderStatus.cancelled;
 
   const getElapsedTime = (): KdsElapsedInfo => {
     if (!order.createdAt) {
@@ -47,10 +65,12 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     const padSecs = String(secs).padStart(2, "0");
 
     let level: "fresh" | "warning" | "urgent" = "fresh";
-    if (mins >= 20) {
-      level = "urgent";
-    } else if (mins >= 10) {
-      level = "warning";
+    if (!isCompletedState) {
+      if (mins >= 20) {
+        level = "urgent";
+      } else if (mins >= 10) {
+        level = "warning";
+      }
     }
 
     return {
@@ -61,6 +81,8 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
   };
 
   const elapsed = getElapsedTime();
+
+  const resolvedZoneName = zoneName || table?.zoneName || "";
 
   const handlePrintTicket = async () => {
     let formattedDate = "";
@@ -80,7 +102,7 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     const res = await printKitchenTicketDirect({
       orderNumber: order.orderNumber,
       tableNumber: table?.number || "-",
-      zoneName: table?.zoneName,
+      zoneName: resolvedZoneName,
       date: formattedDate,
       note: order.note,
       items: items.map((i) => ({
@@ -91,13 +113,16 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     });
 
     if (res.success) {
-      ToastService.success(lang === "la" ? "ພິມໃບສັ່ງຄົວສຳເລັດ!" : "พิมพ์ใบสั่งครัวสำเร็จ!");
+      ToastService.success(isLao ? "ພິມໃບສັ່ງຄົວສຳເລັດ!" : "พิมพ์ใบสั่งครัวสำเร็จ!");
     } else {
-      ToastService.error(res.error || (lang === "la" ? "ການພິມລົ້ມເຫຼວ" : "การพิมพ์ล้มเหลว"));
+      ToastService.error(res.error || (isLao ? "ການພິມລົ້ມເຫຼວ" : "การพิมพ์ล้มเหลว"));
     }
   };
 
-  const getTimerChipColor = (): "success" | "warning" | "error" => {
+  const getTimerChipColor = (): "success" | "warning" | "error" | "secondary" => {
+    if (isCompletedState) {
+      return "secondary";
+    }
     if (elapsed.level === "urgent") {
       return "error";
     }
@@ -109,29 +134,42 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
 
   const getTimerIcon = (): string => {
     if (elapsed.level === "urgent") {
-      return "tabler-alert-triangle text-xs animate-bounce";
+      return "tabler-alert-triangle text-xs";
     }
     return "tabler-clock text-xs";
   };
 
-  const getCardBorderColor = (): string => {
+  const getAccentThemeColor = (): "info" | "warning" | "success" | "error" | "secondary" => {
+    if (order.status === IPosOrderStatus.cancelled) {
+      return "error";
+    }
+    if (
+      order.status === IPosOrderStatus.served ||
+      order.status === IPosOrderStatus.paid ||
+      order.status === IPosOrderStatus.completed
+    ) {
+      return "success";
+    }
     if (elapsed.level === "urgent") {
-      return "var(--mui-palette-error-main)";
+      return "error";
     }
     if (order.status === IPosOrderStatus.preparing || order.status === "cooking") {
-      return "var(--mui-palette-warning-main)";
+      return "warning";
     }
-    if (order.status === IPosOrderStatus.served) {
-      return "var(--mui-palette-success-main)";
-    }
-    return "var(--mui-palette-info-main)";
+    return "info";
+  };
+
+  const getBorderColorVar = (): string => {
+    const color = getAccentThemeColor();
+    return `var(--mui-palette-${color}-main)`;
   };
 
   const getStatusChipColor = (): "info" | "warning" | "success" | "secondary" | "error" => {
-    if (order.status === IPosOrderStatus.paid || order.status === IPosOrderStatus.completed) {
-      return "success";
-    }
-    if (order.status === IPosOrderStatus.served) {
+    if (
+      order.status === IPosOrderStatus.paid ||
+      order.status === IPosOrderStatus.completed ||
+      order.status === IPosOrderStatus.served
+    ) {
       return "success";
     }
     if (order.status === IPosOrderStatus.preparing || order.status === "cooking") {
@@ -148,41 +186,88 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
 
   const getStatusLabel = (): string => {
     if (order.status === IPosOrderStatus.paid || order.status === IPosOrderStatus.completed) {
-      if (lang === "la") {
-        return "ຊຳລະເງິນແລ້ວ";
-      }
-      return "ชำระเงินแล้ว";
+      return isLao ? "ຊຳລະເງິນແລ້ວ" : "ชำระเงินแล้ว";
     }
     if (order.status === IPosOrderStatus.served) {
-      if (lang === "la") {
-        return "ເສີບແລ້ວ";
-      }
-      return "เสิร์ฟแล้ว";
+      return isLao ? "ເສີບແລ້ວ" : "เสิร์ฟแล้ว";
     }
     if (order.status === IPosOrderStatus.preparing || order.status === "cooking") {
-      if (lang === "la") {
-        return "ກຳລັງປຸງ";
-      }
-      return "กำลังปรุง";
+      return isLao ? "ກຳລັງປຸງ" : "กำลังปรุง";
     }
     if (order.status === IPosOrderStatus.pending || order.status === IPosOrderStatus.confirmed) {
-      if (lang === "la") {
-        return "ອໍເດີໃໝ່";
-      }
-      return "ออเดอร์ใหม่";
+      return isLao ? "ອໍເດີໃໝ່" : "ออเดอร์ใหม่";
     }
     if (order.status === IPosOrderStatus.cancelled) {
-      if (lang === "la") {
-        return "ຍົກເລີກ";
-      }
-      return "ยกเลิก";
+      return isLao ? "ຍົກເລີກ" : "ยกเลิก";
     }
     return order.status;
   };
 
   const items = order.items || [];
+  const checkedCount = items.reduce((acc, item, idx) => {
+    const itemKey = `${order._id}_${item._id || idx}`;
+    if (checkedItems[itemKey]) {
+      return acc + 1;
+    }
+    return acc;
+  }, 0);
+
+  let progressPercent = 0;
+  if (items.length > 0) {
+    progressPercent = Math.round((checkedCount / items.length) * 100);
+  }
+
+  const getProgressColor = (): "success" | "warning" | "primary" => {
+    if (progressPercent === 100) return "success";
+    if (progressPercent > 0) return "warning";
+    return "primary";
+  };
+
   const tableNumberText = table?.number ? `${table.number}` : "-";
-  const tableTitle = lang === "la" ? `ໂຕະ ${tableNumberText}` : `โต๊ะ ${tableNumberText}`;
+  const tableTitle = isLao ? `ໂຕະ ${tableNumberText}` : `โต๊ะ ${tableNumberText}`;
+  const accentColor = getAccentThemeColor();
+  const isNewOrder =
+    order.status === IPosOrderStatus.pending || order.status === IPosOrderStatus.confirmed;
+  const isPreparingOrder =
+    order.status === IPosOrderStatus.preparing || order.status === "cooking";
+
+  const getItemRowClass = (isChecked: boolean): string => {
+    if (isChecked) {
+      return "p-2.5 rounded-lg border border-divider bg-actionHover opacity-60 flex items-center justify-between gap-2.5 cursor-pointer transition-all";
+    }
+    return "p-2.5 rounded-lg border border-divider hover:border-primary bg-backgroundPaper flex items-center justify-between gap-2.5 cursor-pointer transition-all";
+  };
+
+  const getItemTitleClass = (isChecked: boolean): string => {
+    if (isChecked) {
+      return "font-semibold line-through text-textSecondary";
+    }
+    return "font-semibold text-textPrimary";
+  };
+
+  const getItemAvatarColor = (isChecked: boolean): "success" | "secondary" => {
+    if (isChecked) return "success";
+    return "secondary";
+  };
+
+  const getItemAvatarIcon = (isChecked: boolean): string => {
+    if (isChecked) return "tabler-check text-sm";
+    return "tabler-soup text-sm";
+  };
+
+  const getItemQtyChipColor = (isChecked: boolean): "secondary" | "warning" => {
+    if (isChecked) return "secondary";
+    return "warning";
+  };
+
+  const getItemTooltip = (isChecked: boolean): string => {
+    if (isChecked) {
+      if (isLao) return "ປຸງແລ້ວ (ກົດເພື່ອຍົກເລີກໝາຍ)";
+      return "ปรุงแล้ว (กดเพื่อยกเลิก)";
+    }
+    if (isLao) return "ກົດເພື່ອໝາຍວ່າປຸງຈານນີ້ແລ້ວ";
+    return "กดเพื่อทำเครื่องหมายว่าปรุงจานนี้แล้ว";
+  };
 
   return (
     <Card
@@ -191,184 +276,222 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
         display: "flex",
         flexDirection: "column",
         borderTop: "4px solid",
-        borderTopColor: getCardBorderColor(),
-        boxShadow: elapsed.level === "urgent" ? "0 4px 18px rgba(239, 68, 68, 0.25)" : 1,
-        transition: "all 0.3s ease",
+        borderTopColor: getBorderColorVar(),
+        transition: "box-shadow 0.25s ease, transform 0.25s ease",
+        "&:hover": {
+          boxShadow: "var(--mui-customShadows-md)",
+        },
       }}
     >
-      {/* Ticket Header */}
-      <div className="p-3.5 border-b border-divider flex items-center justify-between gap-2 bg-actionHover">
-        <div className="flex flex-col">
-          <div className="flex items-center gap-2">
-            <Typography variant="h6" className="font-bold">
+      {/* 1. Vuexy CardHeader */}
+      <CardHeader
+        sx={{ pb: 3 }}
+        avatar={
+          <CustomAvatar skin="light" variant="rounded" color={accentColor} size={40}>
+            <i className="tabler-armchair text-[20px]" />
+          </CustomAvatar>
+        }
+        title={
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Typography variant="h6" className="font-bold leading-tight">
               {tableTitle}
             </Typography>
-            {table?.zoneName && (
+            {resolvedZoneName && (
               <CustomChip
                 size="small"
                 variant="tonal"
                 color="secondary"
-                label={table.zoneName}
+                label={resolvedZoneName}
               />
             )}
           </div>
-          <Typography variant="caption" color="text.secondary" className="font-mono">
-            #{order.orderNumber}
-          </Typography>
-        </div>
-
-        <div className="flex items-center gap-1.5">
-          <Tooltip title={lang === "la" ? "ພິມໃບສັ່ງຄົວ" : "พิมพ์ใบสั่งครัว"}>
-            <IconButton
-              size="small"
-              onClick={handlePrintTicket}
-              color="secondary"
-              sx={{ border: "1px solid", borderColor: "divider" }}
-            >
-              <i className="tabler-printer text-sm" />
-            </IconButton>
-          </Tooltip>
-
-          <CustomChip
-            round="true"
-            size="small"
-            variant="tonal"
-            color={getTimerChipColor()}
-            icon={<i className={getTimerIcon()} />}
-            label={elapsed.text}
-          />
-        </div>
-      </div>
-
-      {/* Special Allergy / Chef Note Warning Banner */}
-      {order.note && (
-        <div className="px-3.5 py-2 bg-warning-lightOpacity border-b border-warning-main/30 flex items-start gap-1.5 text-xs text-warning-main font-semibold">
-          <i className="tabler-alert-triangle text-base shrink-0 mt-0.5" />
-          <span className="line-clamp-2">{order.note}</span>
-        </div>
-      )}
-
-      {/* Ticket Items List */}
-      <CardContent className="flex-1 p-3.5 space-y-2 overflow-y-auto max-h-[320px]">
-        {items.map((item, idx) => {
-          const itemKey = `${order._id}_${item._id || idx}`;
-          const isChecked = !!checkedItems[itemKey];
-
-          return (
-            <div
-              key={itemKey}
-              onClick={() => toggleItemCheck(order._id, item._id || String(idx))}
-              className={`p-2.5 rounded-xl border flex items-start justify-between gap-2 cursor-pointer transition-all ${
-                isChecked
-                  ? "bg-actionHover border-divider opacity-45 line-through"
-                  : "border-divider hover:border-primary-main bg-backgroundPaper"
-              }`}
-            >
-              <div className="flex items-start gap-2 flex-1">
-                <Checkbox
-                  size="small"
-                  checked={isChecked}
-                  sx={{ p: 0, mt: 0.2 }}
-                />
-                <div>
-                  <Typography
-                    variant="body2"
-                    className={`font-semibold ${isChecked ? "line-through text-textSecondary" : "text-textPrimary"}`}
-                  >
-                    {item.menuItemName}
-                  </Typography>
-                  {item.note && (
-                    <Typography
-                      variant="caption"
-                      color="warning.main"
-                      className="font-medium block mt-0.5"
-                    >
-                      ↳ {item.note}
-                    </Typography>
-                  )}
-                </div>
-              </div>
-
-              <CustomChip
-                round="true"
-                size="small"
-                variant="tonal"
-                color={isChecked ? "secondary" : "warning"}
-                label={`x${item.quantity}`}
-              />
-            </div>
-          );
-        })}
-      </CardContent>
-
-      {/* Ticket Footer Action Buttons */}
-      <div className="p-3 border-t border-divider bg-actionHover flex items-center gap-2">
-        {(order.status === IPosOrderStatus.pending ||
-          order.status === IPosOrderStatus.confirmed) && (
-          <Button
-            fullWidth
-            variant="contained"
-            color="warning"
-            size="small"
-            onClick={() => onUpdateStatus(order, IPosOrderStatus.preparing)}
-            startIcon={<i className="tabler-flame" />}
-          >
-            {lang === "la" ? "ເລີ່ມປຸງແຕ່ງ (Cooking)" : "เริ่มปรุงอาหาร (Cooking)"}
-          </Button>
-        )}
-
-        {(order.status === IPosOrderStatus.preparing || order.status === "cooking") && (
-          <Button
-            fullWidth
-            variant="contained"
-            color="success"
-            size="small"
-            onClick={() => onUpdateStatus(order, IPosOrderStatus.served)}
-            startIcon={<i className="tabler-check" />}
-          >
-            {lang === "la" ? "ເສີບອາຫານແລ້ວ (Ready & Served)" : "เสิร์ฟแล้ว (Ready & Served)"}
-          </Button>
-        )}
-
-        {order.status === IPosOrderStatus.served && (
-          <div className="w-full flex justify-center py-1">
+        }
+        subheader={
+          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+            <Typography variant="caption" color="text.secondary" className="font-mono">
+              #{order.orderNumber}
+            </Typography>
             <CustomChip
               round="true"
               size="small"
               variant="tonal"
               color={getStatusChipColor()}
-              icon={<i className="tabler-check text-xs" />}
               label={getStatusLabel()}
+              sx={{ height: 20, fontSize: "11px" }}
             />
           </div>
-        )}
+        }
+        action={
+          <div className="flex items-center gap-1.5">
+            <Tooltip title={isLao ? "ພິມໃບສັ່ງຄົວ" : "พิมพ์ใบสั่งครัว"}>
+              <CustomIconButton
+                size="small"
+                variant="tonal"
+                color="secondary"
+                onClick={handlePrintTicket}
+                aria-label="Print kitchen ticket"
+              >
+                <i className="tabler-printer text-base" />
+              </CustomIconButton>
+            </Tooltip>
 
-        {(order.status === IPosOrderStatus.paid || order.status === IPosOrderStatus.completed) && (
-          <div className="w-full flex justify-center py-1">
             <CustomChip
               round="true"
               size="small"
               variant="tonal"
-              color="success"
-              icon={<i className="tabler-circle-check text-xs" />}
-              label={getStatusLabel()}
+              color={getTimerChipColor()}
+              icon={<i className={getTimerIcon()} />}
+              label={elapsed.text}
             />
           </div>
+        }
+      />
+
+      <Divider />
+
+      {/* 2. Special Chef / Allergy Note */}
+      {order.note && (
+        <Alert
+          severity="warning"
+          icon={<i className="tabler-alert-triangle text-base" />}
+          sx={{
+            borderRadius: 0,
+            py: 1,
+            px: 3,
+            "& .MuiAlert-message": { py: 0, fontSize: "0.8rem", fontWeight: 600 },
+          }}
+        >
+          {order.note}
+        </Alert>
+      )}
+
+      {/* 3. Preparation Progress Bar (Active Tickets) */}
+      {!isCompletedState && items.length > 0 && (
+        <div className="px-4 pt-3 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between text-xs">
+            <Typography variant="caption" color="text.secondary" className="font-medium">
+              {isLao ? "ຄວາມຄືບໜ້າການປຸງ" : "ความคืบหน้าการปรุง"}
+            </Typography>
+            <Typography variant="caption" color="text.primary" className="font-bold">
+              {checkedCount}/{items.length} {isLao ? "ລາຍການ" : "รายการ"}
+            </Typography>
+          </div>
+          <LinearProgress
+            variant="determinate"
+            color={getProgressColor()}
+            value={progressPercent}
+            sx={{ height: 6, borderRadius: 3 }}
+          />
+        </div>
+      )}
+
+      {/* 4. Ticket Items List */}
+      <CardContent className="flex-1 flex flex-col gap-2.5 overflow-y-auto max-h-[320px] p-4">
+        {items.map((item, idx) => {
+          const itemKey = `${order._id}_${item._id || idx}`;
+          const isChecked = !!checkedItems[itemKey];
+
+          return (
+            <Tooltip
+              key={itemKey}
+              title={getItemTooltip(isChecked)}
+              placement="top"
+              arrow
+            >
+              <div
+                onClick={() => toggleItemCheck(order._id, item._id || String(idx))}
+                className={getItemRowClass(isChecked)}
+              >
+                <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                  <CustomAvatar
+                    skin="light"
+                    variant="rounded"
+                    color={getItemAvatarColor(isChecked)}
+                    size={28}
+                  >
+                    <i className={getItemAvatarIcon(isChecked)} />
+                  </CustomAvatar>
+
+                  <div className="min-w-0 flex-1">
+                    <Typography variant="body2" className={getItemTitleClass(isChecked)}>
+                      {item.menuItemName}
+                    </Typography>
+                    {item.note && (
+                      <Typography
+                        variant="caption"
+                        color="warning.main"
+                        className="font-medium block mt-0.5"
+                      >
+                        ↳ {item.note}
+                      </Typography>
+                    )}
+                  </div>
+                </div>
+
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color={getItemQtyChipColor(isChecked)}
+                  label={`×${item.quantity}`}
+                />
+              </div>
+            </Tooltip>
+          );
+        })}
+      </CardContent>
+
+      <Divider />
+
+      {/* 5. Vuexy CardActions */}
+      <CardActions className="p-3.5">
+        {isNewOrder && (
+          <Button
+            fullWidth
+            variant="contained"
+            color="warning"
+            onClick={() => onUpdateStatus(order, IPosOrderStatus.preparing)}
+            startIcon={<i className="tabler-flame" />}
+          >
+            {isLao ? "ເລີ່ມປຸງແຕ່ງ" : "เริ่มปรุงอาหาร"}
+          </Button>
         )}
 
-        {order.status === IPosOrderStatus.cancelled && (
-          <div className="w-full flex justify-center py-1">
+        {isPreparingOrder && (
+          <Button
+            fullWidth
+            variant="contained"
+            color="success"
+            onClick={() => onUpdateStatus(order, IPosOrderStatus.served)}
+            startIcon={<i className="tabler-check" />}
+          >
+            {isLao ? "ເສີບອາຫານແລ້ວ" : "เสิร์ฟอาหารแล้ว"}
+          </Button>
+        )}
+
+        {isCompletedState && (
+          <div className="w-full flex justify-center py-0.5">
             <CustomChip
               round="true"
               size="small"
               variant="tonal"
-              color="error"
-              icon={<i className="tabler-x text-xs" />}
+              color={getStatusChipColor()}
+              icon={
+                <i
+                  className={
+                    order.status === IPosOrderStatus.cancelled
+                      ? "tabler-x text-xs"
+                      : "tabler-circle-check text-xs"
+                  }
+                />
+              }
               label={getStatusLabel()}
             />
           </div>
         )}
-      </div>
+      </CardActions>
     </Card>
   );
 };
+
+export default KdsTicketCardComponent;
