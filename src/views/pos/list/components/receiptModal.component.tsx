@@ -40,17 +40,17 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
       .map((item) => {
         let noteHtml = "";
         if (item.note) {
-          noteHtml = `<div style="font-size: 10px; color: #555; font-style: italic;">* ${item.note}</div>`;
+          noteHtml = `<div style="font-size: 10px; color: #555; font-style: italic; margin-top: 2px;">* ${item.note}</div>`;
         }
         return `
         <tr>
-          <td style="padding: 4px 0; text-align: left; vertical-align: top;">
-            <div style="font-weight: 600; font-size: 11px;">${item.name}</div>
+          <td style="padding: 5px 6px 5px 0; text-align: left; vertical-align: top;">
+            <div style="font-weight: 600;">${item.name}</div>
             ${noteHtml}
           </td>
-          <td style="padding: 4px 0; text-align: center; vertical-align: top; font-size: 11px;">${item.quantity}</td>
-          <td style="padding: 4px 0; text-align: right; vertical-align: top; font-size: 11px;">${item.unitPrice.toLocaleString()}</td>
-          <td style="padding: 4px 0; text-align: right; font-weight: bold; vertical-align: top; font-size: 11px;">${item.totalPrice.toLocaleString()}</td>
+          <td style="padding: 5px 4px; text-align: center; vertical-align: top; white-space: nowrap;">${item.quantity}</td>
+          <td style="padding: 5px 6px; text-align: right; vertical-align: top; white-space: nowrap;">${item.unitPrice.toLocaleString()}</td>
+          <td style="padding: 5px 0 5px 6px; text-align: right; font-weight: 700; vertical-align: top; white-space: nowrap;">${item.totalPrice.toLocaleString()}</td>
         </tr>
       `;
       })
@@ -94,9 +94,10 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
       if (receiptData.customerPhone) {
         custDetails += ` (${receiptData.customerPhone})`;
       }
+      const customerLabel = isLao ? "ລູກຄ້າ" : "Customer";
       customerHtml = `
         <div class="row">
-          <span class="label">Customer:</span>
+          <span class="label">${customerLabel}:</span>
           <span>${custDetails}</span>
         </div>
       `;
@@ -117,9 +118,27 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
       titleBadge = dic.posPage?.receipt ?? "OFFICIAL RECEIPT";
     }
 
-    let shopName = cashierPrinter.shopName || "LAO WORLD RESTAURANT";
-    let shopAddr = cashierPrinter.shopAddress || "Vientiane, Lao PDR";
-    let shopPhone = cashierPrinter.shopPhone || "+856 20 5555 9999";
+    const shopName = cashierPrinter.shopName || "LAO WORLD RESTAURANT";
+    const shopAddr = cashierPrinter.shopAddress || "Vientiane, Lao PDR";
+    const shopPhone = cashierPrinter.shopPhone || "+856 20 5555 9999";
+    const paperWidth = cashierPrinter.paperWidth === "58mm" ? "58mm" : "80mm";
+
+    const colItem = isLao ? "ລາຍການ" : "Item";
+    const colQty = isLao ? "ຈຳນວນ" : "Qty";
+    const colPrice = isLao ? "ລາຄາ" : "Price";
+    const colTotal = isLao ? "ລວມ" : "Total";
+    const verifyNote = isLao
+      ? "ກະລຸນາເກັບຮັກສາໃບບິນນີ້ໄວ້ເພື່ອກວດສອບ"
+      : "Please keep this receipt for verification";
+
+    let staffHtml = "";
+    if (receiptData.staffName) {
+      staffHtml = `
+        <div class="row">
+          <span class="label">${dic.posPage?.cashier ?? "Cashier"}:</span>
+          <span>${receiptData.staffName}</span>
+        </div>`;
+    }
 
     doc.open();
     doc.write(`
@@ -130,118 +149,135 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
           <title>${isReceipt ? "Receipt" : "Bill"}</title>
           <style>
             @page {
-              size: 80mm auto;
+              size: ${paperWidth} auto;
               margin: 0;
-            }
-            body {
-              margin: 0;
-              padding: 10px;
-              width: 72mm;
-              font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-              font-size: 11px;
-              line-height: 1.35;
-              color: #000;
-              background: #fff;
-              box-sizing: border-box;
             }
             * { box-sizing: border-box; }
+            html, body {
+              margin: 0;
+              padding: 0;
+              width: 100%;
+              background: #fff;
+              color: #000;
+              font-family: 'Noto Sans Lao', 'Phetsarath OT', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            }
+            .receipt-wrapper {
+              width: 100%;
+              margin: 0 auto;
+              padding: 3mm 4mm 5mm;
+              font-size: 11.5px;
+              line-height: 1.4;
+            }
             .header { text-align: center; margin-bottom: 8px; }
-            .brand { font-size: 14px; font-weight: 900; letter-spacing: 0.5px; }
-            .sub { font-size: 10px; color: #444; margin-top: 2px; }
+            .brand { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; }
+            .sub { font-size: 10.5px; color: #444; margin-top: 2px; }
             .badge {
               display: inline-block;
               border: 1px solid #000;
               font-size: 11px;
-              font-weight: bold;
-              padding: 2px 6px;
+              font-weight: 700;
+              padding: 2px 8px;
               border-radius: 4px;
-              margin-top: 5px;
+              margin-top: 6px;
             }
             .divider { border-top: 1px dashed #333; margin: 8px 0; }
-            .row { display: flex; justify-content: space-between; margin-bottom: 3px; font-size: 11px; }
-            .label { color: #555; }
-            table { width: 100%; border-collapse: collapse; margin-top: 4px; }
-            th { border-bottom: 1px solid #000; font-size: 10px; padding: 4px 0; }
+            .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; font-size: 11.5px; }
+            .label { color: #555; white-space: nowrap; }
+            table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 11.5px; }
+            th { border-bottom: 1px solid #000; font-size: 10.5px; font-weight: 700; padding: 5px 2px; white-space: nowrap; }
             .total-row {
               display: flex;
               justify-content: space-between;
-              font-size: 13px;
-              font-weight: 900;
+              align-items: baseline;
+              font-size: 14px;
+              font-weight: 800;
               border-top: 1px solid #000;
-              padding-top: 5px;
-              margin-top: 5px;
+              padding-top: 6px;
+              margin-top: 6px;
             }
-            .footer { text-align: center; font-size: 10px; color: #555; margin-top: 12px; }
+            .footer { text-align: center; font-size: 10.5px; color: #555; margin-top: 12px; }
+            .footer-title { font-weight: 700; font-size: 11.5px; color: #000; margin-bottom: 3px; }
+            @media (min-width: 100mm) {
+              .receipt-wrapper {
+                padding: 8mm 12mm;
+                font-size: 13.5px;
+                line-height: 1.5;
+              }
+              .brand { font-size: 18px; }
+              .sub { font-size: 12px; }
+              .badge { font-size: 12px; padding: 3px 10px; }
+              .row, table { font-size: 13px; }
+              th { font-size: 12px; padding: 6px 2px; }
+              .total-row { font-size: 16px; padding-top: 8px; margin-top: 8px; }
+              .footer { font-size: 12px; margin-top: 16px; }
+              .footer-title { font-size: 13px; }
+            }
           </style>
         </head>
         <body>
-          <div class="header">
-            <div class="brand">${shopName}</div>
-            <div class="sub">${shopAddr} • Tel: ${shopPhone}</div>
-            <div class="badge">${titleBadge}</div>
-          </div>
-
-          <div class="divider"></div>
-
-          <div class="row">
-            <span class="label">${dic.posPage?.table ?? "Table"}:</span>
-            <span style="font-weight: bold;">${receiptData.tableNumber}${receiptData.zoneName ? ` (${receiptData.zoneName})` : ""}</span>
-          </div>
-          <div class="row">
-            <span class="label">${dic.orderNumber ?? "Order"}:</span>
-            <span style="font-weight: 600;">${receiptData.orderNumber}</span>
-          </div>
-          <div class="row">
-            <span class="label">${dic.posPage?.date ?? "Date"}:</span>
-            <span>${receiptData.date}</span>
-          </div>
-          ${
-            receiptData.staffName
-              ? `<div class="row">
-                  <span class="label">${dic.posPage?.cashier ?? "Cashier"}:</span>
-                  <span>${receiptData.staffName}</span>
-                </div>`
-              : ""
-          }
-          ${customerHtml}
-
-          <div class="divider"></div>
-
-          <table>
-            <thead>
-              <tr>
-                <th style="text-align: left;">Item</th>
-                <th style="text-align: center; width: 32px;">Qty</th>
-                <th style="text-align: right; width: 50px;">Price</th>
-                <th style="text-align: right; width: 55px;">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${itemsHtml}
-            </tbody>
-          </table>
-
-          <div class="divider"></div>
-
-          <div class="row">
-            <span>${dic.posPage?.subtotal ?? "Subtotal"}:</span>
-            <span>${receiptData.subTotal.toLocaleString()} ₭</span>
-          </div>
-          ${discountHtml}
-          <div class="total-row">
-            <span>${dic.posPage?.total ?? "TOTAL"}:</span>
-            <span>${receiptData.total.toLocaleString()} ₭</span>
-          </div>
-
-          ${paymentDetailsHtml}
-
-          <div class="divider"></div>
-
-          <div class="footer">
-            <div style="font-weight: bold; font-size: 11px; color: #000; margin-bottom: 2px;">
-              ${cashierPrinter.footerText || dic.posPage?.thankYou || "Thank you for your visit!"}
+          <div class="receipt-wrapper">
+            <div class="header">
+              <div class="brand">${shopName}</div>
+              <div class="sub">${shopAddr}</div>
+              <div class="sub">Tel: ${shopPhone}</div>
+              <div class="badge">${titleBadge}</div>
             </div>
-            <div>Please keep this receipt for verification</div>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <span class="label">${dic.posPage?.table ?? "Table"}:</span>
+              <span style="font-weight: 700;">${receiptData.tableNumber}${receiptData.zoneName ? ` (${receiptData.zoneName})` : ""}</span>
+            </div>
+            <div class="row">
+              <span class="label">${dic.orderNumber ?? "Order"}:</span>
+              <span style="font-weight: 600;">${receiptData.orderNumber}</span>
+            </div>
+            <div class="row">
+              <span class="label">${dic.posPage?.date ?? "Date"}:</span>
+              <span>${receiptData.date}</span>
+            </div>
+            ${staffHtml}
+            ${customerHtml}
+
+            <div class="divider"></div>
+
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align: left; padding-left: 0;">${colItem}</th>
+                  <th style="text-align: center;">${colQty}</th>
+                  <th style="text-align: right; padding-left: 6px; padding-right: 6px;">${colPrice}</th>
+                  <th style="text-align: right; padding-right: 0;">${colTotal}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+            </table>
+
+            <div class="divider"></div>
+
+            <div class="row">
+              <span>${dic.posPage?.subtotal ?? "Subtotal"}:</span>
+              <span>${receiptData.subTotal.toLocaleString()} ₭</span>
+            </div>
+            ${discountHtml}
+            <div class="total-row">
+              <span>${dic.posPage?.total ?? "TOTAL"}:</span>
+              <span>${receiptData.total.toLocaleString()} ₭</span>
+            </div>
+
+            ${paymentDetailsHtml}
+
+            <div class="divider"></div>
+
+            <div class="footer">
+              <div class="footer-title">
+                ${cashierPrinter.footerText || dic.posPage?.thankYou || "Thank you for your visit!"}
+              </div>
+              <div>${verifyNote}</div>
+            </div>
           </div>
         </body>
       </html>
@@ -274,7 +310,7 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
         if (res.success) {
           let successText = "พิมพ์ใบเสร็จตรงเข้าเครื่องพิมพ์สำเร็จ!";
           if (isLao) {
-            successText = "ພິມໃບເສร็จກົງເຂົ້າເຄື່ອງພິມສຳເລັດ!";
+            successText = "ພິມໃບບິນກົງເຂົ້າເຄື່ອງພິມສຳເລັດ!";
           }
           ToastService.success(successText);
           closeReceiptModal();
@@ -352,19 +388,19 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
 
         {/* Paper Preview Area (Simulating 80mm thermal roll) */}
         <div className="p-4 overflow-y-auto bg-gray-100 dark:bg-gray-900/60 flex justify-center">
-          <div className="w-[300px] bg-white text-black p-4 rounded-lg shadow-sm border border-gray-300 font-mono text-xs space-y-3">
+          <div className="w-full max-w-[330px] bg-white text-black p-4 rounded-lg shadow-sm border border-gray-300 font-sans text-xs space-y-3">
             {/* Receipt Header */}
             <div className="text-center space-y-1">
-              <h2 className="font-black text-sm tracking-wide">
+              <h2 className="font-extrabold text-sm tracking-wide">
                 {cashierPrinter.shopName || "LAO WORLD RESTAURANT"}
               </h2>
-              <p className="text-[10px] text-gray-500">
+              <p className="text-[11px] text-gray-500">
                 {cashierPrinter.shopAddress || "Vientiane, Lao PDR"}
               </p>
-              <p className="text-[10px] text-gray-500">
+              <p className="text-[11px] text-gray-500">
                 Tel: {cashierPrinter.shopPhone || "(+856) 20 5555 5555"}
               </p>
-              <div className="inline-block border border-black font-sans font-bold text-[10px] px-2 py-0.5 rounded mt-1">
+              <div className="inline-block border border-black font-bold text-[10px] px-2.5 py-0.5 rounded mt-1">
                 {isReceipt
                   ? dic.posPage?.receipt ?? "OFFICIAL RECEIPT"
                   : dic.posPage?.checkBill ?? "CHECK BILL"}
@@ -373,31 +409,31 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
 
             {/* Meta Info */}
             <div className="border-t border-dashed border-gray-300 pt-2 space-y-1 text-[11px]">
-              <div className="flex justify-between">
-                <span className="text-gray-500">{dic.posPage?.table ?? "Table"}:</span>
-                <span className="font-bold">
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-500 shrink-0">{dic.posPage?.table ?? "Table"}:</span>
+                <span className="font-bold text-right">
                   {receiptData.tableNumber}
                   {receiptData.zoneName ? ` (${receiptData.zoneName})` : ""}
                 </span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">{dic.orderNumber ?? "Order"}:</span>
-                <span className="font-semibold">{receiptData.orderNumber}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-500 shrink-0">{dic.orderNumber ?? "Order"}:</span>
+                <span className="font-semibold text-right">{receiptData.orderNumber}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">{dic.posPage?.date ?? "Date"}:</span>
-                <span>{receiptData.date}</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-500 shrink-0">{dic.posPage?.date ?? "Date"}:</span>
+                <span className="text-right">{receiptData.date}</span>
               </div>
               {receiptData.staffName && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500">{dic.posPage?.cashier ?? "Cashier"}:</span>
-                  <span>{receiptData.staffName}</span>
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-500 shrink-0">{dic.posPage?.cashier ?? "Cashier"}:</span>
+                  <span className="text-right">{receiptData.staffName}</span>
                 </div>
               )}
               {receiptData.customerName && (
-                <div className="flex justify-between">
-                  <span className="text-gray-500">Customer:</span>
-                  <span>
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-500 shrink-0">{isLao ? "ລູກຄ້າ" : "Customer"}:</span>
+                  <span className="text-right">
                     {receiptData.customerName}
                     {receiptData.customerPhone ? ` (${receiptData.customerPhone})` : ""}
                   </span>
@@ -408,21 +444,21 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
             {/* Items List */}
             <div className="border-t border-dashed border-gray-300 pt-2.5 space-y-2">
               <div className="grid grid-cols-12 font-bold text-[10px] text-gray-600 border-b border-gray-200 pb-1">
-                <span className="col-span-6">ITEM</span>
-                <span className="col-span-2 text-center">QTY</span>
-                <span className="col-span-4 text-right">TOTAL</span>
+                <span className="col-span-6">{isLao ? "ລາຍການ" : "ITEM"}</span>
+                <span className="col-span-2 text-center">{isLao ? "ຈຳນວນ" : "QTY"}</span>
+                <span className="col-span-4 text-right">{isLao ? "ລວມ" : "TOTAL"}</span>
               </div>
 
               {receiptData.items.map((item, idx) => (
                 <div key={idx} className="space-y-0.5 text-[11px]">
-                  <div className="grid grid-cols-12 items-baseline">
+                  <div className="grid grid-cols-12 items-baseline gap-1">
                     <span className="col-span-6 font-medium break-words leading-tight">
                       {item.name}
                     </span>
                     <span className="col-span-2 text-center text-gray-600">
                       ×{item.quantity}
                     </span>
-                    <span className="col-span-4 text-right font-semibold">
+                    <span className="col-span-4 text-right font-semibold whitespace-nowrap">
                       {item.totalPrice.toLocaleString()} ₭
                     </span>
                   </div>
@@ -486,8 +522,8 @@ const ReceiptModalComponent: React.FC<{ props: POSListProps }> = ({ props }) => 
               <p className="font-semibold text-[11px]">
                 {cashierPrinter.footerText || dic.posPage?.thankYou || "Thank you for your visit!"}
               </p>
-              <p className="text-[10px] text-gray-400 font-sans">
-                Please keep this receipt for verification
+              <p className="text-[10px] text-gray-400">
+                {isLao ? "ກະລຸນາເກັບຮັກສາໃບບິນນີ້ໄວ້ເພື່ອກວດສອບ" : "Please keep this receipt for verification"}
               </p>
             </div>
           </div>

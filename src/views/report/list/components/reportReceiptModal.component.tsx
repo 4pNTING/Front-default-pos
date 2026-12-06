@@ -56,17 +56,17 @@ export const ReportReceiptModal: React.FC<ReportReceiptModalProps> = ({
       .map((item) => {
         let noteHtml = "";
         if (item.note) {
-          noteHtml = `<div style="font-size: 10px; color: #555; font-style: italic;">* ${item.note}</div>`;
+          noteHtml = `<div style="font-size: 10px; color: #555; font-style: italic; margin-top: 2px;">* ${item.note}</div>`;
         }
         return `
         <tr>
-          <td style="padding: 4px 0; text-align: left; vertical-align: top;">
-            <div style="font-weight: 600; font-size: 11px;">${item.name}</div>
+          <td style="padding: 5px 6px 5px 0; text-align: left; vertical-align: top;">
+            <div style="font-weight: 600;">${item.name}</div>
             ${noteHtml}
           </td>
-          <td style="padding: 4px 0; text-align: center; vertical-align: top; font-size: 11px;">${item.quantity}</td>
-          <td style="padding: 4px 0; text-align: right; vertical-align: top; font-size: 11px;">${item.unitPrice.toLocaleString()}</td>
-          <td style="padding: 4px 0; text-align: right; font-weight: bold; vertical-align: top; font-size: 11px;">${item.totalPrice.toLocaleString()}</td>
+          <td style="padding: 5px 4px; text-align: center; vertical-align: top; white-space: nowrap;">${item.quantity}</td>
+          <td style="padding: 5px 6px; text-align: right; vertical-align: top; white-space: nowrap;">${item.unitPrice.toLocaleString()}</td>
+          <td style="padding: 5px 0 5px 6px; text-align: right; font-weight: 700; vertical-align: top; white-space: nowrap;">${item.totalPrice.toLocaleString()}</td>
         </tr>
       `;
       })
@@ -75,95 +75,129 @@ export const ReportReceiptModal: React.FC<ReportReceiptModalProps> = ({
     let discountHtml = "";
     if (receiptData.discount > 0) {
       discountHtml = `
-        <div style="display: flex; justify-content: space-between; margin-bottom: 3px; color: #dc2626;">
+        <div class="row" style="color: #dc2626;">
           <span>${isLao ? "ສ່ວນຫຼຸດ" : "Discount"}:</span>
           <span>-${receiptData.discount.toLocaleString()} ₭</span>
         </div>`;
     }
+
+    const paperWidth = cashierPrinter.paperWidth === "58mm" ? "58mm" : "80mm";
+    const verifyNote = isLao
+      ? "ກະລຸນາເກັບຮັກສາໃບບິນນີ້ໄວ້ເພື່ອກວດສອບ"
+      : "Please keep this receipt for verification";
 
     doc.open();
     doc.write(`
       <!DOCTYPE html>
       <html>
         <head>
+          <meta charset="utf-8" />
           <title>${receiptData.orderNumber}</title>
           <style>
             @page {
-              size: 80mm auto;
+              size: ${paperWidth} auto;
               margin: 0;
             }
-            body {
-              width: 72mm;
-              margin: 0 auto;
-              padding: 12px 6px;
-              font-family: 'Courier New', Courier, monospace, 'Noto Sans Lao', sans-serif;
-              font-size: 11px;
-              line-height: 1.35;
-              color: #000;
+            * { box-sizing: border-box; }
+            html, body {
+              margin: 0;
+              padding: 0;
+              width: 100%;
               background: #fff;
+              color: #000;
+              font-family: 'Noto Sans Lao', 'Phetsarath OT', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            }
+            .receipt-wrapper {
+              width: 100%;
+              margin: 0 auto;
+              padding: 3mm 4mm 5mm;
+              font-size: 11.5px;
+              line-height: 1.4;
             }
             .center { text-align: center; }
-            .right { text-align: right; }
-            .bold { font-weight: bold; }
-            .divider { border-top: 1px dashed #000; margin: 8px 0; }
-            table { width: 100%; border-collapse: collapse; }
+            .bold { font-weight: 700; }
+            .brand { font-size: 15px; font-weight: 800; letter-spacing: 0.4px; margin-bottom: 2px; }
+            .sub { font-size: 10.5px; color: #444; margin-bottom: 2px; }
+            .divider { border-top: 1px dashed #333; margin: 8px 0; }
+            .row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 3px; font-size: 11.5px; }
+            table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+            th { border-bottom: 1px solid #000; font-size: 10.5px; font-weight: 700; padding: 5px 2px; white-space: nowrap; }
+            .total-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 800; margin-top: 6px; border-top: 1px solid #000; padding-top: 6px; }
+            .footer { text-align: center; font-size: 10.5px; color: #555; margin-top: 12px; }
+            .footer-title { font-weight: 700; font-size: 11.5px; color: #000; margin-bottom: 3px; }
+            @media (min-width: 100mm) {
+              .receipt-wrapper {
+                padding: 8mm 12mm;
+                font-size: 13.5px;
+                line-height: 1.5;
+              }
+              .brand { font-size: 18px; }
+              .sub { font-size: 12px; }
+              .row, table { font-size: 13px; }
+              th { font-size: 12px; padding: 6px 2px; }
+              .total-row { font-size: 16px; padding-top: 8px; margin-top: 8px; }
+              .footer { font-size: 12px; margin-top: 16px; }
+              .footer-title { font-size: 13px; }
+            }
           </style>
         </head>
         <body>
-          <div class="center bold" style="font-size: 15px; margin-bottom: 2px;">
-            ${cashierPrinter.shopName || "LAO RESTAURANT"}
-          </div>
-          <div class="center" style="font-size: 10px; color: #444; margin-bottom: 2px;">
-            ${cashierPrinter.shopAddress || "Vientiane, Lao PDR"}
-          </div>
-          <div class="center" style="font-size: 10px; color: #444; margin-bottom: 6px;">
-            ${cashierPrinter.shopPhone || "+856 20 5555 9999"}
-          </div>
+          <div class="receipt-wrapper">
+            <div class="center brand">
+              ${cashierPrinter.shopName || "LAO WORLD RESTAURANT"}
+            </div>
+            <div class="center sub">
+              ${cashierPrinter.shopAddress || "Vientiane, Lao PDR"}
+            </div>
+            <div class="center sub" style="margin-bottom: 6px;">
+              Tel: ${cashierPrinter.shopPhone || "+856 20 5555 9999"}
+            </div>
 
-          <div class="divider"></div>
+            <div class="divider"></div>
 
-          <div style="display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 2px;">
-            <span>${isLao ? "ເລກບິນ" : "Bill #"}: <span class="bold">${receiptData.orderNumber}</span></span>
-            <span>${isLao ? "ໂຕະ" : "Table"}: <span class="bold">${receiptData.tableNumber}</span></span>
-          </div>
-          <div style="font-size: 10px; margin-bottom: 2px;">
-            <span>${isLao ? "ວັນທີ" : "Date"}: ${receiptData.date}</span>
-          </div>
+            <div class="row">
+              <span>${isLao ? "ເລກບິນ" : "Bill #"}: <span class="bold">${receiptData.orderNumber}</span></span>
+              <span>${isLao ? "ໂຕະ" : "Table"}: <span class="bold">${receiptData.tableNumber}</span></span>
+            </div>
+            <div class="row">
+              <span style="color: #555;">${isLao ? "ວັນທີ" : "Date"}:</span>
+              <span>${receiptData.date}</span>
+            </div>
 
-          <div class="divider"></div>
+            <div class="divider"></div>
 
-          <table>
-            <thead>
-              <tr style="border-bottom: 1px solid #000; font-size: 10px;">
-                <th style="text-align: left; padding-bottom: 4px;">${isLao ? "ລາຍການ" : "Item"}</th>
-                <th style="text-align: center; padding-bottom: 4px;">${isLao ? "ຈຳນວນ" : "Qty"}</th>
-                <th style="text-align: right; padding-bottom: 4px;">${isLao ? "ລາຄາ" : "Price"}</th>
-                <th style="text-align: right; padding-bottom: 4px;">${isLao ? "ລວມ" : "Total"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${itemsHtml}
-            </tbody>
-          </table>
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align: left; padding-left: 0;">${isLao ? "ລາຍການ" : "Item"}</th>
+                  <th style="text-align: center;">${isLao ? "ຈຳນວນ" : "Qty"}</th>
+                  <th style="text-align: right; padding-left: 6px; padding-right: 6px;">${isLao ? "ລາຄາ" : "Price"}</th>
+                  <th style="text-align: right; padding-right: 0;">${isLao ? "ລວມ" : "Total"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${itemsHtml}
+              </tbody>
+            </table>
 
-          <div class="divider"></div>
+            <div class="divider"></div>
 
-          <div style="font-size: 11px;">
-            <div style="display: flex; justify-content: space-between; margin-bottom: 3px;">
+            <div class="row">
               <span>${isLao ? "ຍອດລວມ" : "Subtotal"}:</span>
               <span>${receiptData.subTotal.toLocaleString()} ₭</span>
             </div>
             ${discountHtml}
-            <div style="display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; margin-top: 5px; border-top: 1px solid #000; padding-top: 4px;">
+            <div class="total-row">
               <span>${isLao ? "ຍອດສຸດທິ" : "Grand Total"}:</span>
               <span>${receiptData.total.toLocaleString()} ₭</span>
             </div>
-          </div>
 
-          <div class="divider"></div>
+            <div class="divider"></div>
 
-          <div class="center" style="font-size: 10px; margin-top: 8px;">
-            ${cashierPrinter.footerText || "THANK YOU / ຂໍຂອບໃຈທີ່ມາໃຊບໍລິການ"}
+            <div class="footer">
+              <div class="footer-title">${cashierPrinter.footerText || "THANK YOU / ຂໍຂອບໃຈທີ່ມາໃຊບໍລິການ"}</div>
+              <div>${verifyNote}</div>
+            </div>
           </div>
         </body>
       </html>
