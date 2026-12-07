@@ -25,15 +25,18 @@ export interface OrderItemType {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  status?: string;
   note?: string;
+  createdAt?: string;
 }
 
 export interface OrderType {
   _id: string;
   orderNumber: string;
   tableId: string;
-  staffId: string;
-  status: IPosOrderStatus ;
+  staffId?: string | null;
+  status: IPosOrderStatus;
+  source?: "POS" | "QR" | string;
   note?: string;
   subTotal: number;
   discount: number;
@@ -61,6 +64,8 @@ export interface POSTableType {
   zoneName?: string;
   capacity: number;
   status: IPosTableStatus;
+  qrToken?: string | null;
+  qrTokenUpdatedAt?: string | null;
   isActive: string;
   activeOrder?: OrderType;
 }

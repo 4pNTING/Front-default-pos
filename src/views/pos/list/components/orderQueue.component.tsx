@@ -128,9 +128,17 @@ const OrderQueueComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                 <div>
                   <div className="flex items-start justify-between">
                     <div>
-                      <span className="text-xs text-gray-400 font-mono font-medium">
-                        {order.orderNumber}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs text-gray-400 font-mono font-medium">
+                          {order.orderNumber}
+                        </span>
+                        {order.source === "QR" && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-[10px] font-bold">
+                            <i className="tabler-qrcode text-[11px]" />
+                            QR
+                          </span>
+                        )}
+                      </div>
                       <h3 className="text-lg font-bold text-gray-800 dark:text-gray-100">
                         {dic.posPage?.table ?? "Table"} {table?.number ?? "Unknown"}
                       </h3>

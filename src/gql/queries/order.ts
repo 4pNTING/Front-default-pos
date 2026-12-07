@@ -9,6 +9,7 @@ export const LOAD_ORDER = gql`
         tableId
         staffId
         status
+        source
         note
         subTotal
         discount
@@ -21,7 +22,9 @@ export const LOAD_ORDER = gql`
           quantity
           unitPrice
           totalPrice
+          status
           note
+          createdAt
         }
         createdAt
         updatedAt
@@ -39,6 +42,7 @@ export const LOAD_ORDER_BY_TABLE = gql`
         tableId
         staffId
         status
+        source
         note
         subTotal
         discount
@@ -51,7 +55,9 @@ export const LOAD_ORDER_BY_TABLE = gql`
           quantity
           unitPrice
           totalPrice
+          status
           note
+          createdAt
         }
         createdAt
         updatedAt
@@ -69,6 +75,7 @@ export const LOAD_ORDER_BY_ID = gql`
         tableId
         staffId
         status
+        source
         note
         subTotal
         discount
@@ -81,7 +88,9 @@ export const LOAD_ORDER_BY_ID = gql`
           quantity
           unitPrice
           totalPrice
+          status
           note
+          createdAt
         }
         createdAt
         updatedAt
@@ -99,6 +108,7 @@ export const CREATE_ORDER = gql`
         tableId
         staffId
         status
+        source
         note
         subTotal
         discount
@@ -111,7 +121,9 @@ export const CREATE_ORDER = gql`
           quantity
           unitPrice
           totalPrice
+          status
           note
+          createdAt
         }
         createdAt
         updatedAt

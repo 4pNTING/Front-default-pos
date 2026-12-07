@@ -21,6 +21,8 @@ export interface TableType {
   zoneName?: string;
   capacity: number;
   status: TableStatus;
+  qrToken?: string | null;
+  qrTokenUpdatedAt?: string | null;
   isActive?: string;
   createdAt?: string;
   updatedAt?: string;

@@ -201,7 +201,9 @@ const TableComponent = ({
           <ButtonOption
             props={props}
             currentToView={row.original}
+            zoneName={getZoneName(row.original.zoneId)}
             onEditClick={onEditClick}
+            onRefresh={onRefresh}
           />
         ),
       }),

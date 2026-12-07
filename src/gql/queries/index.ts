@@ -11,3 +11,4 @@ export * from './table';
 export * from './order';
 export * from './menuOption';
 export * from './inventory';
+export * from './qrOrder';

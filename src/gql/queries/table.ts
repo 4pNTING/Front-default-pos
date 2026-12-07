@@ -12,6 +12,8 @@ export const LOAD_TABLE = gql`
         zoneId
         capacity
         status
+        qrToken
+        qrTokenUpdatedAt
         isActive
         createdAt
         updatedAt
@@ -31,6 +33,8 @@ export const LOAD_TABLE_BY_ID = gql`
         zoneId
         capacity
         status
+        qrToken
+        qrTokenUpdatedAt
         isActive
         createdAt
         updatedAt
@@ -50,6 +54,8 @@ export const CREATE_TABLE = gql`
         zoneId
         capacity
         status
+        qrToken
+        qrTokenUpdatedAt
         isActive
         createdAt
         updatedAt
@@ -69,6 +75,8 @@ export const UPDATE_TABLE = gql`
         zoneId
         capacity
         status
+        qrToken
+        qrTokenUpdatedAt
         isActive
         createdAt
         updatedAt
@@ -92,6 +100,21 @@ export const RESTORE_TABLE = gql`
     restoreTable(input: $input) {
       table {
         _id
+      }
+    }
+  }
+`;
+
+export const GENERATE_TABLE_QR = gql`
+  mutation GenerateTableQr($input: GenerateTableQrDto!) {
+    generateTableQr(input: $input) {
+      qrToken
+      table {
+        _id
+        number
+        status
+        qrToken
+        qrTokenUpdatedAt
       }
     }
   }

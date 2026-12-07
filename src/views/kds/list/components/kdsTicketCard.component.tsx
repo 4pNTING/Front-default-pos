@@ -319,6 +319,17 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
               label={getStatusLabel()}
               sx={{ height: 20, fontSize: "11px" }}
             />
+            {order.source === "QR" && (
+              <CustomChip
+                round="true"
+                size="small"
+                variant="tonal"
+                color="primary"
+                icon={<i className="tabler-qrcode text-xs" />}
+                label="QR"
+                sx={{ height: 20, fontSize: "11px", fontWeight: 700 }}
+              />
+            )}
           </div>
         }
         action={

@@ -1,12 +1,14 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { usePOSStore } from "../../store/posStore";
 import { POSListProps, POSTableType, IPosTableStatus, IEntityStatus } from "../../type/posType";
+import TableQrModal from "@/components/dialogs/TableQrModal";
 
 const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   // Var
   const { lang, dictionary: dic } = props;
+  const [qrTable, setQrTable] = useState<POSTableType | null>(null);
 
   const {
     tables,
@@ -16,6 +18,7 @@ const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
     selectedTable,
     selectTable,
     loading,
+    silentRefresh,
   } = usePOSStore();
 
   const filteredTables =
@@ -132,27 +135,48 @@ const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                     </h3>
                   </div>
 
-                  <span
-                    className={`w-2.5 h-2.5 rounded-full mt-1.5 ${
-                      isOccupied
-                        ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]"
-                        : isReserved
-                        ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                        : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"
-                    }`}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setQrTable(table);
+                      }}
+                      className="p-1 rounded-lg text-gray-500 hover:text-[#2F57AB] hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
+                      title={lang.startsWith("la") ? "ເບິ່ງ / ພິມ QR ໂຕະນີ້" : "ดู / พิมพ์ QR โต๊ะนี้"}
+                    >
+                      <i className="tabler-qrcode text-base" />
+                    </button>
+                    <span
+                      className={`w-2.5 h-2.5 rounded-full ${
+                        isOccupied
+                          ? "bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.6)]"
+                          : isReserved
+                          ? "bg-amber-500 shadow-[0_0_8px_rgba(245,158,11,0.6)]"
+                          : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]"
+                      }`}
+                    />
+                  </div>
                 </div>
 
                 {/* Body: Order Info or Capacity */}
                 <div className="my-3 min-h-[46px] flex flex-col justify-center">
                   {isOccupied && activeOrder ? (
                     <div className="space-y-1 text-xs">
-                      <div className="font-semibold text-rose-700 dark:text-rose-300 flex items-center justify-between">
-                        <span>{activeOrder.orderNumber}</span>
-                        <span>{activeOrder.items?.length ?? 0} {dic.posPage?.items ?? "items"}</span>
+                      <div className="font-semibold text-rose-700 dark:text-rose-300 flex items-center justify-between gap-1">
+                        <span className="truncate">{activeOrder.orderNumber}</span>
+                        <span className="shrink-0">{activeOrder.items?.length ?? 0} {dic.posPage?.items ?? "items"}</span>
                       </div>
-                      <div className="text-gray-700 dark:text-gray-200 font-bold text-sm">
-                        {(activeOrder.total ?? 0).toLocaleString()} ₭
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-gray-700 dark:text-gray-200 font-bold text-sm">
+                          {(activeOrder.total ?? 0).toLocaleString()} ₭
+                        </span>
+                        {activeOrder.source === "QR" && (
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 text-[10px] font-bold">
+                            <i className="tabler-qrcode text-[11px]" />
+                            QR
+                          </span>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -190,6 +214,29 @@ const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
           })}
         </div>
       )}
+
+      {/* Table QR Code Modal */}
+      <TableQrModal
+        open={Boolean(qrTable)}
+        onClose={() => setQrTable(null)}
+        lang={lang}
+        table={
+          qrTable
+            ? {
+                _id: qrTable._id,
+                number: qrTable.number,
+                zoneName: qrTable.zoneName,
+                qrToken: qrTable.qrToken,
+                qrTokenUpdatedAt: qrTable.qrTokenUpdatedAt,
+              }
+            : null
+        }
+        onTokenUpdated={() => {
+          if (silentRefresh) {
+            void silentRefresh();
+          }
+        }}
+      />
     </div>
   );
 };
