@@ -25,6 +25,7 @@ import { usePrinterStore } from "@/views/pos/store/printerStore";
 import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
 import { KdsElapsedInfo } from "../../type/kdsType";
 import { ToastService } from "@/utils/toastService";
+import { getStatusChipColor, getStatusLabel } from "@/utils/orderStatusUtils";
 
 interface KdsTicketCardProps {
   order: OrderType;
@@ -164,45 +165,6 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     return `var(--mui-palette-${color}-main)`;
   };
 
-  const getStatusChipColor = (): "info" | "warning" | "success" | "secondary" | "error" => {
-    if (
-      order.status === IPosOrderStatus.paid ||
-      order.status === IPosOrderStatus.completed ||
-      order.status === IPosOrderStatus.served
-    ) {
-      return "success";
-    }
-    if (order.status === IPosOrderStatus.preparing || order.status === "cooking") {
-      return "warning";
-    }
-    if (order.status === IPosOrderStatus.pending || order.status === IPosOrderStatus.confirmed) {
-      return "info";
-    }
-    if (order.status === IPosOrderStatus.cancelled) {
-      return "error";
-    }
-    return "secondary";
-  };
-
-  const getStatusLabel = (): string => {
-    if (order.status === IPosOrderStatus.paid || order.status === IPosOrderStatus.completed) {
-      return isLao ? "ຊຳລະເງິນແລ້ວ" : "ชำระเงินแล้ว";
-    }
-    if (order.status === IPosOrderStatus.served) {
-      return isLao ? "ເສີບແລ້ວ" : "เสิร์ฟแล้ว";
-    }
-    if (order.status === IPosOrderStatus.preparing || order.status === "cooking") {
-      return isLao ? "ກຳລັງປຸງ" : "กำลังปรุง";
-    }
-    if (order.status === IPosOrderStatus.pending || order.status === IPosOrderStatus.confirmed) {
-      return isLao ? "ອໍເດີໃໝ່" : "ออเดอร์ใหม่";
-    }
-    if (order.status === IPosOrderStatus.cancelled) {
-      return isLao ? "ຍົກເລີກ" : "ยกเลิก";
-    }
-    return order.status;
-  };
-
   const items = order.items || [];
   const checkedCount = items.reduce((acc, item, idx) => {
     const itemKey = `${order._id}_${item._id || idx}`;
@@ -315,8 +277,8 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
               round="true"
               size="small"
               variant="tonal"
-              color={getStatusChipColor()}
-              label={getStatusLabel()}
+              color={getStatusChipColor(order.status)}
+              label={getStatusLabel(order.status, lang, { variant: "kds" })}
               sx={{ height: 20, fontSize: "11px" }}
             />
             {order.source === "QR" && (
@@ -486,7 +448,7 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
               round="true"
               size="small"
               variant="tonal"
-              color={getStatusChipColor()}
+              color={getStatusChipColor(order.status)}
               icon={
                 <i
                   className={
@@ -496,7 +458,7 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                   }
                 />
               }
-              label={getStatusLabel()}
+              label={getStatusLabel(order.status, lang, { variant: "kds" })}
             />
           </div>
         )}

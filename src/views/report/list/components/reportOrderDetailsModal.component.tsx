@@ -17,7 +17,8 @@ import CustomAvatar from "@core/components/mui/Avatar";
 import CustomChip from "@core/components/mui/Chip";
 
 // Types
-import { OrderType, IPosOrderStatus } from "@/views/pos/type/posType";
+import { OrderType } from "@/views/pos/type/posType";
+import { getStatusChipColor, getStatusLabel } from "@/utils/orderStatusUtils";
 
 interface ReportOrderDetailsModalProps {
   order: OrderType | null;
@@ -39,50 +40,6 @@ export const ReportOrderDetailsModal: React.FC<ReportOrderDetailsModalProps> = (
   const isLao = lang.startsWith("la");
   const tableInfo = getTableInfo(order.tableId);
   const items = order.items || [];
-
-  const getStatusColor = (
-    status: string
-  ): "success" | "warning" | "info" | "error" | "secondary" | "primary" => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return "success";
-    }
-    if (status === IPosOrderStatus.served) {
-      return "info";
-    }
-    if (
-      status === IPosOrderStatus.preparing ||
-      status === IPosOrderStatus.cooking ||
-      status === IPosOrderStatus.confirmed
-    ) {
-      return "warning";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return "error";
-    }
-    return "secondary";
-  };
-
-  const getStatusLabel = (status: string): string => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return isLao ? "ຊຳລະແລ້ວ" : "PAID";
-    }
-    if (status === IPosOrderStatus.served) {
-      return isLao ? "ເສີບແລ້ວ" : "SERVED";
-    }
-    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
-      return isLao ? "ກຳລັງປຸງ" : "COOKING";
-    }
-    if (status === IPosOrderStatus.confirmed) {
-      return isLao ? "ຢືນຢັນແລ້ວ" : "CONFIRMED";
-    }
-    if (status === IPosOrderStatus.pending) {
-      return isLao ? "ລໍຖ້າ" : "PENDING";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return isLao ? "ຍົກເລີກ" : "CANCELLED";
-    }
-    return status.toUpperCase();
-  };
 
   return (
     <Dialog open={Boolean(order)} onClose={onClose} maxWidth="xs" fullWidth>
@@ -125,8 +82,8 @@ export const ReportOrderDetailsModal: React.FC<ReportOrderDetailsModalProps> = (
             </Typography>
             <CustomChip
               round="true"
-              label={getStatusLabel(order.status)}
-              color={getStatusColor(order.status)}
+              label={getStatusLabel(order.status, lang, { variant: "report" })}
+              color={getStatusChipColor(order.status, { servedColor: "info" })}
               size="small"
               variant="tonal"
             />

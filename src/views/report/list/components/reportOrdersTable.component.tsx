@@ -21,8 +21,9 @@ import CustomTextField from "@core/components/mui/TextField";
 import tableStyles from "@core/styles/table.module.css";
 
 // Types
-import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
+import { OrderType, POSTableType } from "@/views/pos/type/posType";
 import { OrderStatusFilter } from "../../type/reportType";
+import { getStatusChipColor, getStatusIcon, getStatusLabel } from "@/utils/orderStatusUtils";
 
 interface ReportOrdersTableProps {
   orders: OrderType[];
@@ -60,69 +61,6 @@ export const ReportOrdersTableComponent: React.FC<ReportOrdersTableProps> = ({
   const totalPages = Math.ceil(orders.length / pageSize) || 1;
   const safePage = Math.min(currentPage, totalPages);
   const paginatedOrders = orders.slice((safePage - 1) * pageSize, safePage * pageSize);
-
-  const getStatusColor = (
-    status: string
-  ): "success" | "warning" | "info" | "error" | "secondary" | "primary" => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return "success";
-    }
-    if (status === IPosOrderStatus.served) {
-      return "info";
-    }
-    if (
-      status === IPosOrderStatus.preparing ||
-      status === IPosOrderStatus.cooking ||
-      status === IPosOrderStatus.confirmed
-    ) {
-      return "warning";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return "error";
-    }
-    return "secondary";
-  };
-
-  const getStatusIcon = (status: string): string => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return "tabler-check text-xs";
-    }
-    if (status === IPosOrderStatus.served) {
-      return "tabler-tools-kitchen-2 text-xs";
-    }
-    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
-      return "tabler-flame text-xs";
-    }
-    if (status === IPosOrderStatus.confirmed) {
-      return "tabler-clock text-xs";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return "tabler-x text-xs";
-    }
-    return "tabler-point text-xs";
-  };
-
-  const getStatusLabel = (status: string): string => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return isLao ? "ຊຳລະແລ້ວ" : "PAID";
-    }
-    if (status === IPosOrderStatus.served) {
-      return isLao ? "ເສີບແລ້ວ" : "SERVED";
-    }
-    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
-      return isLao ? "ກຳລັງປຸງ" : "COOKING";
-    }
-    if (status === IPosOrderStatus.confirmed) {
-      return isLao ? "ຢືນຢັນແລ້ວ" : "CONFIRMED";
-    }
-    if (status === IPosOrderStatus.pending) {
-      return isLao ? "ລໍຖ້າ" : "PENDING";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return isLao ? "ຍົກເລີກ" : "CANCELLED";
-    }
-    return status.toUpperCase();
-  };
 
   const getFilterButtonVariant = (target: OrderStatusFilter): "contained" | "tonal" => {
     if (statusFilter === target) {
@@ -366,9 +304,9 @@ export const ReportOrdersTableComponent: React.FC<ReportOrdersTableProps> = ({
                         round="true"
                         size="small"
                         variant="tonal"
-                        color={getStatusColor(order.status)}
+                        color={getStatusChipColor(order.status, { servedColor: "info" })}
                         icon={<i className={getStatusIcon(order.status)} />}
-                        label={getStatusLabel(order.status)}
+                        label={getStatusLabel(order.status, lang, { variant: "report" })}
                       />
                     </td>
                     <td className="text-center">

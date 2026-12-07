@@ -34,6 +34,7 @@ import { LOAD_CUSTOMER } from "@/gql/queries/customer";
 
 // Type Imports
 import { OrderType, POSTableType, IPosTableStatus, IPosOrderStatus } from "@/views/pos/type/posType";
+import { getStatusChipColor, getStatusIcon, getStatusLabel } from "@/utils/orderStatusUtils";
 import type { ApexOptions } from "apexcharts";
 
 // Dynamic ApexCharts (Disable SSR)
@@ -625,93 +626,6 @@ export const PosDashboardView: React.FC<PosDashboardViewProps> = ({ dictionary: 
       return "var(--mui-palette-warning-main)";
     }
     return "var(--mui-palette-success-main)";
-  };
-
-  const getStatusLabel = (status: string): string => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      if (lang === "la") {
-        return "ຊຳລະແລ້ວ";
-      }
-      return "ชำระแล้ว";
-    }
-    if (status === IPosOrderStatus.served) {
-      if (lang === "la") {
-        return "ເສີບແລ້ວ";
-      }
-      return "เสิร์ฟแล้ว";
-    }
-    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
-      if (lang === "la") {
-        return "ກຳລັງປຸງ";
-      }
-      return "กำลังปรุง";
-    }
-    if (status === IPosOrderStatus.confirmed) {
-      if (lang === "la") {
-        return "ຢືນຢັນແລ້ວ";
-      }
-      return "ยืนยันแล้ว";
-    }
-    if (status === IPosOrderStatus.pending) {
-      if (lang === "la") {
-        return "ລໍຖ້າ";
-      }
-      return "รอดำเนินการ";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      if (lang === "la") {
-        return "ຍົກເລີກ";
-      }
-      return "ยกเลิก";
-    }
-    return status;
-  };
-
-  const getStatusIcon = (status: string): string => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return "tabler-check text-xs";
-    }
-    if (status === IPosOrderStatus.served) {
-      return "tabler-tools-kitchen-2 text-xs";
-    }
-    if (status === IPosOrderStatus.preparing || status === IPosOrderStatus.cooking) {
-      return "tabler-flame text-xs";
-    }
-    if (status === IPosOrderStatus.confirmed) {
-      return "tabler-clock text-xs";
-    }
-    if (status === IPosOrderStatus.pending) {
-      return "tabler-hourglass-empty text-xs";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return "tabler-x text-xs";
-    }
-    return "tabler-point text-xs";
-  };
-
-  const getStatusChipColor = (
-    status: string
-  ): "success" | "warning" | "info" | "error" | "default" | "secondary" | "primary" => {
-    if (status === IPosOrderStatus.paid || status === IPosOrderStatus.completed) {
-      return "success";
-    }
-    if (status === IPosOrderStatus.served) {
-      return "info";
-    }
-    if (
-      status === IPosOrderStatus.preparing ||
-      status === IPosOrderStatus.cooking ||
-      status === IPosOrderStatus.confirmed
-    ) {
-      return "warning";
-    }
-    if (status === IPosOrderStatus.pending) {
-      return "secondary";
-    }
-    if (status === IPosOrderStatus.cancelled) {
-      return "error";
-    }
-    return "default";
   };
 
   const formatPrice = (val: number): string => {
@@ -1386,9 +1300,9 @@ export const PosDashboardView: React.FC<PosDashboardViewProps> = ({ dictionary: 
                             round="true"
                             size="small"
                             variant="tonal"
-                            color={getStatusChipColor(order.status)}
+                            color={getStatusChipColor(order.status, { servedColor: "info" })}
                             icon={<i className={getStatusIcon(order.status)} />}
-                            label={getStatusLabel(order.status)}
+                            label={getStatusLabel(order.status, lang)}
                           />
                         </td>
                         <td>

@@ -19,6 +19,7 @@ import CustomChip from "@core/components/mui/Chip";
 
 // Types
 import { PublicOrder, PublicTable } from "../type/qrOrderType";
+import { getStatusChipColor, getStatusIcon, getStatusLabel } from "@/utils/orderStatusUtils";
 
 interface QrBillStatusDialogProps {
   open: boolean;
@@ -36,62 +37,6 @@ export const QrBillStatusDialog: React.FC<QrBillStatusDialogProps> = ({
   lang,
 }) => {
   const isLao = lang.startsWith("la");
-
-  const getStatusColor = (
-    status?: string
-  ): "info" | "warning" | "success" | "error" | "secondary" => {
-    if (status === "served" || status === "paid" || status === "completed") {
-      return "success";
-    }
-    if (status === "preparing" || status === "cooking") {
-      return "warning";
-    }
-    if (status === "confirmed" || status === "pending") {
-      return "info";
-    }
-    if (status === "cancelled") {
-      return "error";
-    }
-    return "secondary";
-  };
-
-  const getStatusIcon = (status?: string): string => {
-    if (status === "served" || status === "paid" || status === "completed") {
-      return "tabler-check text-xs";
-    }
-    if (status === "preparing" || status === "cooking") {
-      return "tabler-flame text-xs";
-    }
-    if (status === "confirmed" || status === "pending") {
-      return "tabler-clock text-xs";
-    }
-    if (status === "cancelled") {
-      return "tabler-x text-xs";
-    }
-    return "tabler-point text-xs";
-  };
-
-  const getStatusLabel = (status?: string): string => {
-    if (status === "paid" || status === "completed") {
-      return isLao ? "ຊຳລະແລ້ວ" : "Paid";
-    }
-    if (status === "served") {
-      return isLao ? "ເສີບແລ້ວ" : "Served";
-    }
-    if (status === "preparing" || status === "cooking") {
-      return isLao ? "ກຳລັງປຸງ" : "Cooking";
-    }
-    if (status === "confirmed") {
-      return isLao ? "ຮັບອໍເດີແລ້ວ" : "Confirmed";
-    }
-    if (status === "pending") {
-      return isLao ? "ລໍຖ້າຄົວຮັບ" : "Pending";
-    }
-    if (status === "cancelled") {
-      return isLao ? "ຍົກເລີກ" : "Cancelled";
-    }
-    return status || "-";
-  };
 
   const getTableLabel = (): string => {
     if (!table) return "";
@@ -155,9 +100,9 @@ export const QrBillStatusDialog: React.FC<QrBillStatusDialogProps> = ({
                 round="true"
                 size="small"
                 variant="tonal"
-                color={getStatusColor(order.status)}
+                color={getStatusChipColor(order.status)}
                 icon={<i className={getStatusIcon(order.status)} />}
-                label={getStatusLabel(order.status)}
+                label={getStatusLabel(order.status, lang, { variant: "qr" })}
               />
             </div>
 
@@ -196,9 +141,9 @@ export const QrBillStatusDialog: React.FC<QrBillStatusDialogProps> = ({
                           round="true"
                           size="small"
                           variant="tonal"
-                          color={getStatusColor(itemStatus)}
+                          color={getStatusChipColor(itemStatus)}
                           icon={<i className={getStatusIcon(itemStatus)} />}
-                          label={getStatusLabel(itemStatus)}
+                          label={getStatusLabel(itemStatus, lang, { variant: "qr" })}
                           sx={{ height: 20, fontSize: "10px" }}
                         />
                       </div>
