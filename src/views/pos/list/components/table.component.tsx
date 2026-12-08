@@ -3,12 +3,12 @@
 import React, { useState } from "react";
 import { usePOSStore } from "../../store/posStore";
 import { POSListProps, POSTableType, IPosTableStatus, IEntityStatus } from "../../type/posType";
-import TableQrModal from "@/components/dialogs/TableQrModal";
+import TableQrModal, { TableQrModalTable } from "@/components/dialogs/TableQrModal";
 
 const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   // Var
   const { lang, dictionary: dic } = props;
-  const [qrTable, setQrTable] = useState<POSTableType | null>(null);
+  const [qrTable, setQrTable] = useState<TableQrModalTable | null>(null);
 
   const {
     tables,
@@ -140,7 +140,13 @@ const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setQrTable(table);
+                        setQrTable({
+                          _id: table._id,
+                          number: table.number,
+                          zoneName: table.zoneName,
+                          qrToken: table.qrToken,
+                          qrTokenUpdatedAt: table.qrTokenUpdatedAt,
+                        });
                       }}
                       className="p-1 rounded-lg text-gray-500 hover:text-[#2F57AB] hover:bg-blue-50 dark:hover:bg-blue-950/50 transition-colors"
                       title={lang.startsWith("la") ? "ເບິ່ງ / ພິມ QR ໂຕະນີ້" : "ดู / พิมพ์ QR โต๊ะนี้"}
@@ -220,18 +226,12 @@ const TableComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
         open={Boolean(qrTable)}
         onClose={() => setQrTable(null)}
         lang={lang}
-        table={
-          qrTable
-            ? {
-                _id: qrTable._id,
-                number: qrTable.number,
-                zoneName: qrTable.zoneName,
-                qrToken: qrTable.qrToken,
-                qrTokenUpdatedAt: qrTable.qrTokenUpdatedAt,
-              }
-            : null
-        }
-        onTokenUpdated={() => {
+        table={qrTable}
+        onTokenUpdated={(tableId, newToken) => {
+          setQrTable((prev) => {
+            if (!prev || prev._id !== tableId) return prev;
+            return { ...prev, qrToken: newToken, qrTokenUpdatedAt: new Date().toISOString() };
+          });
           if (silentRefresh) {
             void silentRefresh();
           }

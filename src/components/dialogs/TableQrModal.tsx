@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useMutation } from "@apollo/client";
 import QRCode from "react-qr-code";
 import QRCodeLib from "qrcode";
@@ -26,7 +26,6 @@ import CustomChip from "@core/components/mui/Chip";
 import { GENERATE_TABLE_QR } from "@/gql/queries/table";
 import { usePrinterStore } from "@/views/pos/store/printerStore";
 import { ToastService } from "@/utils/toastService";
-import { msgConfirm } from "@/utils/sweetalert";
 
 export interface TableQrModalTable {
   _id: string;
@@ -58,9 +57,20 @@ export const TableQrModal: React.FC<TableQrModalProps> = ({
   const [qrToken, setQrToken] = useState<string>("");
   const [updatedAt, setUpdatedAt] = useState<string>("");
   const [generating, setGenerating] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+
+  // Keep latest callback in a ref so parent inline arrows never re-trigger effects
+  const onTokenUpdatedRef = useRef(onTokenUpdated);
+  onTokenUpdatedRef.current = onTokenUpdated;
+
+  // Guard so opening the modal initializes/auto-generates only ONCE per table open
+  const initializedTableIdRef = useRef<string | null>(null);
+  const isGeneratingRef = useRef(false);
 
   const runGenerateQr = useCallback(
     async (tableId: string, showToast: boolean) => {
+      if (isGeneratingRef.current) return;
+      isGeneratingRef.current = true;
       try {
         setGenerating(true);
         const res = await generateTableQrMutation({
@@ -77,8 +87,8 @@ export const TableQrModal: React.FC<TableQrModalProps> = ({
         if (newToken) {
           setQrToken(newToken);
           setUpdatedAt(newUpdatedAt);
-          if (onTokenUpdated) {
-            onTokenUpdated(tableId, newToken);
+          if (onTokenUpdatedRef.current) {
+            onTokenUpdatedRef.current(tableId, newToken);
           }
           if (showToast) {
             ToastService.success(
@@ -93,25 +103,39 @@ export const TableQrModal: React.FC<TableQrModalProps> = ({
           err?.message || (isLao ? "ບໍ່ສາມາດສ້າງ QR Code ໄດ້" : "ไม่สามารถสร้าง QR Code ได้")
         );
       } finally {
+        isGeneratingRef.current = false;
         setGenerating(false);
       }
     },
-    [generateTableQrMutation, isLao, onTokenUpdated]
+    [generateTableQrMutation, isLao]
   );
 
+  const tableId = table?._id ?? null;
+  const initialQrToken = table?.qrToken ?? "";
+  const initialQrUpdatedAt = table?.qrTokenUpdatedAt ?? "";
+
   useEffect(() => {
-    if (!open || !table) {
+    if (!open || !tableId) {
+      initializedTableIdRef.current = null;
+      setConfirmingReset(false);
       return;
     }
-    if (table.qrToken) {
-      setQrToken(table.qrToken);
-      setUpdatedAt(table.qrTokenUpdatedAt || "");
+
+    if (initializedTableIdRef.current === tableId) {
+      return;
+    }
+
+    initializedTableIdRef.current = tableId;
+
+    if (initialQrToken) {
+      setQrToken(initialQrToken);
+      setUpdatedAt(initialQrUpdatedAt);
     } else {
       setQrToken("");
       setUpdatedAt("");
-      void runGenerateQr(table._id, false);
+      void runGenerateQr(tableId, false);
     }
-  }, [open, table, runGenerateQr]);
+  }, [open, tableId, initialQrToken, initialQrUpdatedAt, runGenerateQr]);
 
   if (!table) return null;
 
@@ -269,18 +293,8 @@ export const TableQrModal: React.FC<TableQrModalProps> = ({
     }
   };
 
-  const handleRegenerateClick = async () => {
-    const confirmed = await msgConfirm({
-      title: isLao ? "ຢືນຢັນການຣີເຊັດ QR Code?" : "ยืนยันการรีเซ็ต QR Code?",
-      text: isLao
-        ? `QR Code ເກົ່າຂອງ ${tableTitle} ຈະໃຊ້ງານບໍ່ໄດ້ທັນທີ ແລະ ລະບົບຈະສ້າງ QR ໃໝ່ແທນ.`
-        : `QR Code เก่าของ ${tableTitle} จะใช้งานไม่ได้ทันที และระบบจะสร้าง QR ใหม่แทน`,
-      btnConfirmText: isLao ? "ສ້າງ QR ໃໝ່" : "สร้าง QR ใหม่",
-      btnCancelText: isLao ? "ຍົກເລີກ" : "ยกเลิก",
-      btnConfirmColor: "#d32f2f",
-    });
-
-    if (!confirmed) return;
+  const handleConfirmRegenerate = async () => {
+    setConfirmingReset(false);
     await runGenerateQr(table._id, true);
   };
 
@@ -412,39 +426,69 @@ export const TableQrModal: React.FC<TableQrModalProps> = ({
       <Divider />
 
       <DialogActions className="p-3.5 flex flex-wrap gap-2 justify-between">
-        <Button
-          size="small"
-          variant="tonal"
-          color="warning"
-          disabled={generating}
-          onClick={handleRegenerateClick}
-          startIcon={<i className="tabler-rotate" />}
-        >
-          {isLao ? "ຣີເຊັດ QR" : "รีเซ็ต QR"}
-        </Button>
+        {confirmingReset ? (
+          <div className="w-full flex items-center justify-between gap-2 flex-wrap">
+            <Typography variant="caption" color="error.main" className="font-semibold">
+              {isLao ? "QR ເກົ່າຈະໃຊ້ບໍ່ໄດ້ທັນທີ — ຢືນຢັນ?" : "QR เก่าจะใช้ไม่ได้ทันที — ยืนยัน?"}
+            </Typography>
+            <div className="flex items-center gap-2">
+              <Button
+                size="small"
+                variant="tonal"
+                color="secondary"
+                disabled={generating}
+                onClick={() => setConfirmingReset(false)}
+              >
+                {isLao ? "ຍົກເລີກ" : "ยกเลิก"}
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="error"
+                disabled={generating}
+                onClick={handleConfirmRegenerate}
+              >
+                {isLao ? "ຢືນຢັນສ້າງໃໝ່" : "ยืนยันสร้างใหม่"}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <Button
+              size="small"
+              variant="tonal"
+              color="warning"
+              disabled={generating}
+              onClick={() => setConfirmingReset(true)}
+              startIcon={<i className="tabler-rotate" />}
+            >
+              {isLao ? "ຣີເຊັດ QR" : "รีเซ็ต QR"}
+            </Button>
 
-        <div className="flex items-center gap-2">
-          <Button
-            size="small"
-            variant="tonal"
-            color="secondary"
-            disabled={!qrUrl || generating}
-            onClick={handleDownloadPng}
-            startIcon={<i className="tabler-download" />}
-          >
-            PNG
-          </Button>
-          <Button
-            size="small"
-            variant="contained"
-            color="primary"
-            disabled={!qrUrl || generating}
-            onClick={handlePrintStand}
-            startIcon={<i className="tabler-printer" />}
-          >
-            {isLao ? "ພິມປ້າຍ QR" : "พิมพ์ป้าย QR"}
-          </Button>
-        </div>
+            <div className="flex items-center gap-2">
+              <Button
+                size="small"
+                variant="tonal"
+                color="secondary"
+                disabled={!qrUrl || generating}
+                onClick={handleDownloadPng}
+                startIcon={<i className="tabler-download" />}
+              >
+                PNG
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="primary"
+                disabled={!qrUrl || generating}
+                onClick={handlePrintStand}
+                startIcon={<i className="tabler-printer" />}
+              >
+                {isLao ? "ພິມປ້າຍ QR" : "พิมพ์ป้าย QR"}
+              </Button>
+            </div>
+          </>
+        )}
       </DialogActions>
     </Dialog>
   );

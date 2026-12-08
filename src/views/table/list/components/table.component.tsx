@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import tableStyles from "@core/styles/table.module.css";
 import {
   ColumnDef,
@@ -17,6 +17,7 @@ import LineLoader from "@/components/loading/line/LineLoader";
 import { ButtonOption } from "./btnOption";
 import { useDragToScroll } from "@/hooks/useDragToScroll";
 import CustomChip from "@/@core/components/mui/Chip";
+import TableQrModal, { TableQrModalTable } from "@/components/dialogs/TableQrModal";
 
 const columnHelper = createColumnHelper<TableType>();
 
@@ -29,8 +30,9 @@ const TableComponent = ({
   onRefresh: () => Promise<void>;
   onEditClick?: (item: TableType) => void;
 }) => {
-  const { dictionary: dic } = props;
+  const { dictionary: dic, lang } = props;
   const labels = dic.tablePage;
+  const [qrTable, setQrTable] = useState<TableQrModalTable | null>(null);
 
   const tableScrollRef = useDragToScroll<HTMLDivElement>();
 
@@ -201,8 +203,16 @@ const TableComponent = ({
           <ButtonOption
             props={props}
             currentToView={row.original}
-            zoneName={getZoneName(row.original.zoneId)}
             onEditClick={onEditClick}
+            onQrClick={(item) =>
+              setQrTable({
+                _id: item._id,
+                number: item.number,
+                zoneName: getZoneName(item.zoneId),
+                qrToken: item.qrToken,
+                qrTokenUpdatedAt: item.qrTokenUpdatedAt,
+              })
+            }
             onRefresh={onRefresh}
           />
         ),
@@ -352,6 +362,20 @@ const TableComponent = ({
           </div>
         ) : null}
       </div>
+
+      <TableQrModal
+        open={Boolean(qrTable)}
+        onClose={() => setQrTable(null)}
+        lang={lang}
+        table={qrTable}
+        onTokenUpdated={(tableId, newToken) => {
+          setQrTable((prev) => {
+            if (!prev || prev._id !== tableId) return prev;
+            return { ...prev, qrToken: newToken, qrTokenUpdatedAt: new Date().toISOString() };
+          });
+          void onRefresh();
+        }}
+      />
     </div>
   );
 };
