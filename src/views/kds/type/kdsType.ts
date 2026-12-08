@@ -7,6 +7,7 @@ export interface KdsProps {
 }
 
 export type KdsStatusFilter = "all" | "all_active" | "confirmed" | "preparing" | "served";
+export type KdsStationTypeFilter = "all" | "food" | "drink";
 
 export interface KdsElapsedInfo {
   text: string;
@@ -21,6 +22,7 @@ export interface KdsStoreState {
   loading: boolean;
   isRefetching: boolean;
   statusFilter: KdsStatusFilter;
+  stationTypeFilter: KdsStationTypeFilter;
   stationFilter: string;
   checkedItems: Record<string, boolean>;
   audioEnabled: boolean;
@@ -29,6 +31,7 @@ export interface KdsStoreState {
   lastUpdated: Date;
 
   setStatusFilter: (filter: KdsStatusFilter) => void;
+  setStationTypeFilter: (stationType: KdsStationTypeFilter) => void;
   setStationFilter: (station: string) => void;
   setAudioEnabled: (enabled: boolean) => void;
   setIsFullscreen: (fullscreen: boolean) => void;

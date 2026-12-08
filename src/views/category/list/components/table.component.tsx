@@ -137,7 +137,7 @@ const TableComponent = ({
         enableSorting: false,
       }),
       columnHelper.accessor("name", {
-        size: 55,
+        size: 40,
         header: () => (
           <div className="text-center font-bold text-[14px] text-white">
             {dic?.name}
@@ -150,9 +150,42 @@ const TableComponent = ({
         ),
         sortingFn: "alphanumeric",
       }),
+      columnHelper.accessor("type", {
+        size: 20,
+        header: () => (
+          <div className="text-center font-bold text-[14px] text-white">
+            ປະເພດ
+          </div>
+        ),
+        cell: ({ row }) => {
+          const isDrink = row.original.type === "drink";
+          return (
+            <div className="flex justify-center">
+              <CustomChip
+                size="small"
+                round="true"
+                variant="tonal"
+                icon={
+                  <i
+                    className={
+                      isDrink
+                        ? "tabler-glass-full text-[15px]"
+                        : "tabler-tools-kitchen-2 text-[15px]"
+                    }
+                  />
+                }
+                label={isDrink ? "ເຄື່ອງດື່ມ (Drink)" : "ອາຫານ (Food)"}
+                color={isDrink ? "info" : "warning"}
+                sx={{ fontWeight: 600 }}
+              />
+            </div>
+          );
+        },
+        enableSorting: false,
+      }),
 
       columnHelper.accessor("isActive", {
-        size: 22,
+        size: 18,
         header: () => (
           <div className="text-center font-bold text-[14px] text-white">
             {dic?.status}

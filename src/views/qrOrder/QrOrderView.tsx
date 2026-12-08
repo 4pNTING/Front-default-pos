@@ -55,6 +55,7 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
   const [activeOrder, setActiveOrder] = useState<PublicOrder | null>(null);
 
   // Filter state
+  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink">("all");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [searchKeyword, setSearchKeyword] = useState<string>("");
 
@@ -117,9 +118,58 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
     return () => clearInterval(interval);
   }, [pollTableOrder, errorMsg, table]);
 
+  const categoryTypeMap = useMemo(() => {
+    const map = new Map<string, "food" | "drink">();
+    for (const cat of categories) {
+      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+    }
+    return map;
+  }, [categories]);
+
+  const resolveMenuItemType = useCallback(
+    (item: PublicMenuItem): "food" | "drink" => {
+      if (item.categoryType === "drink") return "drink";
+      if (item.categoryType === "food") return "food";
+      if (item.categoryId && categoryTypeMap.get(item.categoryId) === "drink") {
+        return "drink";
+      }
+      return "food";
+    },
+    [categoryTypeMap]
+  );
+
+  const { foodCount, drinkCount } = useMemo(() => {
+    let food = 0;
+    let drink = 0;
+    for (const item of menuItems) {
+      if (resolveMenuItemType(item) === "drink") {
+        drink += 1;
+      } else {
+        food += 1;
+      }
+    }
+    return { foodCount: food, drinkCount: drink };
+  }, [menuItems, resolveMenuItemType]);
+
+  const visibleCategories = useMemo(() => {
+    if (selectedItemType === "all") return categories;
+    return categories.filter((cat) => {
+      const catType = cat.type === "drink" ? "drink" : "food";
+      return catType === selectedItemType;
+    });
+  }, [categories, selectedItemType]);
+
+  const handleSelectItemType = (nextType: "all" | "food" | "drink") => {
+    setSelectedItemType(nextType);
+    setSelectedCategoryId("all");
+  };
+
   // Filtered menu items
   const filteredMenuItems = useMemo(() => {
     return menuItems.filter((item) => {
+      if (selectedItemType !== "all" && resolveMenuItemType(item) !== selectedItemType) {
+        return false;
+      }
       if (selectedCategoryId !== "all" && item.categoryId !== selectedCategoryId) {
         return false;
       }
@@ -131,7 +181,7 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
       }
       return true;
     });
-  }, [menuItems, selectedCategoryId, searchKeyword]);
+  }, [menuItems, selectedItemType, resolveMenuItemType, selectedCategoryId, searchKeyword]);
 
   // Cart helpers
   const buildCartKey = (menuItemId: string, optionIds: string[], note: string): string => {
@@ -371,6 +421,41 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
             }}
           />
 
+          {/* Food / Drink Top Filter Tabs */}
+          <div className="grid grid-cols-3 gap-2">
+            <Button
+              size="small"
+              variant={selectedItemType === "all" ? "contained" : "tonal"}
+              color={selectedItemType === "all" ? "primary" : "secondary"}
+              onClick={() => handleSelectItemType("all")}
+              startIcon={<i className="tabler-layout-grid text-base" />}
+              sx={{ fontWeight: 600 }}
+            >
+              {isLao ? "ທັງໝົດ" : "All"} ({menuItems.length})
+            </Button>
+            <Button
+              size="small"
+              variant={selectedItemType === "food" ? "contained" : "tonal"}
+              color={selectedItemType === "food" ? "warning" : "secondary"}
+              onClick={() => handleSelectItemType("food")}
+              startIcon={<i className="tabler-tools-kitchen-2 text-base" />}
+              sx={{ fontWeight: 600 }}
+            >
+              {isLao ? "ອາຫານ" : "Food"} ({foodCount})
+            </Button>
+            <Button
+              size="small"
+              variant={selectedItemType === "drink" ? "contained" : "tonal"}
+              color={selectedItemType === "drink" ? "info" : "secondary"}
+              onClick={() => handleSelectItemType("drink")}
+              startIcon={<i className="tabler-glass-full text-base" />}
+              sx={{ fontWeight: 600 }}
+            >
+              {isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ({drinkCount})
+            </Button>
+          </div>
+
+          {/* Sub-Category Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
             <Button
               size="small"
@@ -379,9 +464,15 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
               onClick={() => setSelectedCategoryId("all")}
               className="shrink-0"
             >
-              {isLao ? "ທັງໝົດ" : "All"} ({menuItems.length})
+              {isLao ? "ທັງໝົດ" : "All"} (
+              {(() => {
+                if (selectedItemType === "food") return foodCount;
+                if (selectedItemType === "drink") return drinkCount;
+                return menuItems.length;
+              })()}
+              )
             </Button>
-            {categories.map((cat) => {
+            {visibleCategories.map((cat) => {
               const count = menuItems.filter((m) => m.categoryId === cat._id).length;
               if (count === 0) return null;
               const isSelected = selectedCategoryId === cat._id;
@@ -450,8 +541,19 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
                           sx={{ width: 80, height: 80, borderRadius: "12px" }}
                         />
                       ) : (
-                        <CustomAvatar skin="light" variant="rounded" color="primary" size={80}>
-                          <i className="tabler-soup text-3xl" />
+                        <CustomAvatar
+                          skin="light"
+                          variant="rounded"
+                          color={resolveMenuItemType(item) === "drink" ? "info" : "warning"}
+                          size={80}
+                        >
+                          <i
+                            className={
+                              resolveMenuItemType(item) === "drink"
+                                ? "tabler-glass-full text-3xl"
+                                : "tabler-soup text-3xl"
+                            }
+                          />
                         </CustomAvatar>
                       )}
                       {qtyInCart > 0 && (

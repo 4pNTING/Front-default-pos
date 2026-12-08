@@ -12,9 +12,12 @@ export interface PublicTable {
   zone?: PublicZone | null;
 }
 
+export type PublicItemType = "food" | "drink";
+
 export interface PublicCategory {
   _id: string;
   name: string;
+  type?: PublicItemType;
   description?: string | null;
   photo?: string | null;
 }
@@ -33,6 +36,7 @@ export interface PublicMenuItem {
   photo?: string | null;
   price: number;
   categoryId: string;
+  categoryType?: PublicItemType;
   isAvailable: boolean;
   options?: PublicMenuOption[];
 }
@@ -41,6 +45,8 @@ export interface PublicOrderItem {
   _id: string;
   menuItemId: string;
   menuItemName: string;
+  categoryId?: string;
+  itemType?: PublicItemType;
   quantity: number;
   unitPrice: number;
   totalPrice: number;

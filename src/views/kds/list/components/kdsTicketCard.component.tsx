@@ -22,8 +22,8 @@ import CustomIconButton from "@core/components/mui/IconButton";
 // Store, Types & Utils
 import { useKdsStore } from "../../store/kdsStore";
 import { usePrinterStore } from "@/views/pos/store/printerStore";
-import { OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
-import { KdsElapsedInfo } from "../../type/kdsType";
+import { OrderItemType, OrderType, POSTableType, IPosOrderStatus } from "@/views/pos/type/posType";
+import { KdsElapsedInfo, KdsStationTypeFilter } from "../../type/kdsType";
 import { ToastService } from "@/utils/toastService";
 import { getStatusChipColor, getStatusLabel } from "@/utils/orderStatusUtils";
 
@@ -33,6 +33,9 @@ interface KdsTicketCardProps {
   zoneName?: string;
   currentTime: number;
   lang: string;
+  stationTypeFilter?: KdsStationTypeFilter;
+  stationFilter?: string;
+  categoryTypeMap?: Map<string, "food" | "drink">;
   onUpdateStatus: (order: OrderType, newStatus: string) => Promise<void>;
 }
 
@@ -42,6 +45,9 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
   zoneName,
   currentTime,
   lang,
+  stationTypeFilter = "all",
+  stationFilter = "all",
+  categoryTypeMap,
   onUpdateStatus,
 }) => {
   const isLao = lang.startsWith("la");
@@ -85,6 +91,25 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
 
   const resolvedZoneName = zoneName || table?.zoneName || "";
 
+  const resolveItemKind = (item: OrderItemType): "food" | "drink" => {
+    if (item.itemType === "drink") return "drink";
+    if (item.itemType === "food") return "food";
+    if (item.categoryId && categoryTypeMap?.get(item.categoryId) === "drink") {
+      return "drink";
+    }
+    return "food";
+  };
+
+  const items = (order.items || []).filter((item) => {
+    if (stationTypeFilter !== "all" && resolveItemKind(item) !== stationTypeFilter) {
+      return false;
+    }
+    if (stationFilter !== "all" && item.categoryId !== stationFilter) {
+      return false;
+    }
+    return true;
+  });
+
   const handlePrintTicket = async () => {
     let formattedDate = "";
     if (order.createdAt) {
@@ -99,7 +124,6 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
       });
     }
 
-    const items = order.items || [];
     const res = await printKitchenTicketDirect({
       orderNumber: order.orderNumber,
       tableNumber: table?.number || "-",
@@ -165,7 +189,6 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     return `var(--mui-palette-${color}-main)`;
   };
 
-  const items = order.items || [];
   const checkedCount = items.reduce((acc, item, idx) => {
     const itemKey = `${order._id}_${item._id || idx}`;
     if (checkedItems[itemKey]) {
@@ -207,13 +230,18 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
     return "font-semibold text-textPrimary";
   };
 
-  const getItemAvatarColor = (isChecked: boolean): "success" | "secondary" => {
+  const getItemAvatarColor = (
+    isChecked: boolean,
+    isDrink: boolean
+  ): "success" | "info" | "secondary" => {
     if (isChecked) return "success";
+    if (isDrink) return "info";
     return "secondary";
   };
 
-  const getItemAvatarIcon = (isChecked: boolean): string => {
+  const getItemAvatarIcon = (isChecked: boolean, isDrink: boolean): string => {
     if (isChecked) return "tabler-check text-sm";
+    if (isDrink) return "tabler-glass-full text-sm";
     return "tabler-soup text-sm";
   };
 
@@ -363,6 +391,7 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
         {items.map((item, idx) => {
           const itemKey = `${order._id}_${item._id || idx}`;
           const isChecked = !!checkedItems[itemKey];
+          const isDrink = resolveItemKind(item) === "drink";
 
           return (
             <Tooltip
@@ -379,10 +408,10 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                   <CustomAvatar
                     skin="light"
                     variant="rounded"
-                    color={getItemAvatarColor(isChecked)}
+                    color={getItemAvatarColor(isChecked, isDrink)}
                     size={28}
                   >
-                    <i className={getItemAvatarIcon(isChecked)} />
+                    <i className={getItemAvatarIcon(isChecked, isDrink)} />
                   </CustomAvatar>
 
                   <div className="min-w-0 flex-1">
@@ -398,8 +427,21 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                         ↳ {item.note}
                       </Typography>
                     )}
-                    {item.status && (
-                      <div className="mt-1">
+                    <div className="mt-1 flex items-center gap-1 flex-wrap">
+                      {stationTypeFilter === "all" && (
+                        <CustomChip
+                          round="true"
+                          size="small"
+                          variant="tonal"
+                          color={isDrink ? "info" : "warning"}
+                          label={(() => {
+                            if (isDrink) return isLao ? "ເຄື່ອງດື່ມ" : "เครื่องดื่ม";
+                            return isLao ? "ອາຫານ" : "อาหาร";
+                          })()}
+                          sx={{ height: 18, fontSize: "10px" }}
+                        />
+                      )}
+                      {item.status && (
                         <CustomChip
                           round="true"
                           size="small"
@@ -408,8 +450,8 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                           label={getStatusLabel(item.status, lang, { variant: "kds" })}
                           sx={{ height: 18, fontSize: "10px" }}
                         />
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
 

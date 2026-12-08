@@ -37,6 +37,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
   const {
     statusFilter,
     setStatusFilter,
+    stationTypeFilter,
     stationFilter,
     audioEnabled,
     showDemo,
@@ -68,6 +69,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_1",
           menuItemId: "m1",
           menuItemName: "ຕົ້ມຍຳກຸ້ງນ້ຳຂຸ້ນ",
+          itemType: "food",
           quantity: 1,
           unitPrice: 250000,
           totalPrice: 250000,
@@ -77,6 +79,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_2",
           menuItemId: "m2",
           menuItemName: "ລາບໄກ່ລາວ",
+          itemType: "food",
           quantity: 1,
           unitPrice: 35000,
           totalPrice: 35000,
@@ -98,6 +101,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_3",
           menuItemId: "m3",
           menuItemName: "ປີ້ງໄກ່ສະເຕະ",
+          itemType: "food",
           quantity: 1,
           unitPrice: 120000,
           totalPrice: 120000,
@@ -106,6 +110,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_4",
           menuItemId: "m4",
           menuItemName: "ຕຳໝາກຫຸ່ງລາວ",
+          itemType: "food",
           quantity: 1,
           unitPrice: 85000,
           totalPrice: 85000,
@@ -129,6 +134,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_5",
           menuItemId: "m5",
           menuItemName: "ປາແຊລມອນປີ້ງສະໝຸນໄພ",
+          itemType: "food",
           quantity: 1,
           unitPrice: 390000,
           totalPrice: 390000,
@@ -151,6 +157,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           _id: "item_6",
           menuItemId: "m6",
           menuItemName: "ຊາເຢັນນົມສົດ",
+          itemType: "drink",
           quantity: 2,
           unitPrice: 60000,
           totalPrice: 120000,
@@ -310,16 +317,42 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
     return rawOrders;
   }, [showDemo, demoOrdersList, rawOrders]);
 
-  // Station-filtered base orders (for accurate counts & KPIs)
+  const categoryTypeMap = useMemo(() => {
+    const map = new Map<string, "food" | "drink">();
+    for (const cat of rawCategories) {
+      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+    }
+    return map;
+  }, [rawCategories]);
+
+  // Station-filtered base orders (Kitchen/Bar type + Category station)
   const stationOrders = useMemo(() => {
-    if (stationFilter === "all") {
+    if (stationTypeFilter === "all" && stationFilter === "all") {
       return activeSourceOrders;
     }
     return activeSourceOrders.filter((order) => {
       const items = order.items || [];
-      return items.some((item: any) => item.categoryId === stationFilter);
+      return items.some((item: any) => {
+        if (stationTypeFilter !== "all") {
+          let resolvedType: "food" | "drink" = "food";
+          if (item.itemType === "drink") {
+            resolvedType = "drink";
+          } else if (item.itemType === "food") {
+            resolvedType = "food";
+          } else if (item.categoryId && categoryTypeMap.get(item.categoryId) === "drink") {
+            resolvedType = "drink";
+          }
+          if (resolvedType !== stationTypeFilter) {
+            return false;
+          }
+        }
+        if (stationFilter !== "all" && item.categoryId !== stationFilter) {
+          return false;
+        }
+        return true;
+      });
     });
-  }, [activeSourceOrders, stationFilter]);
+  }, [activeSourceOrders, stationTypeFilter, stationFilter, categoryTypeMap]);
 
   // Status counts for Tabs & KPI cards
   const statusCounts: KdsStatusCounts & { urgent: number } = useMemo(() => {
@@ -677,6 +710,9 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
                     zoneName={zoneName}
                     currentTime={currentTime}
                     lang={lang}
+                    stationTypeFilter={stationTypeFilter}
+                    stationFilter={stationFilter}
+                    categoryTypeMap={categoryTypeMap}
                     onUpdateStatus={handleUpdateStatus}
                   />
                 </Grid>

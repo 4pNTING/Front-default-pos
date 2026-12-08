@@ -46,6 +46,7 @@ interface IState {
   pageIndex: number;
   pageSize: number;
   isActive: string;
+  selectedType: string;
   keyword: string;
   sortField: string | null;
   sortOrder: 'ASC' | 'DESC' | null;
@@ -59,9 +60,9 @@ interface IState {
     sortOrder: 'ASC' | 'DESC' | null;
   }) => void;
 
-
   setSorting: (sortField: string | null, sortOrder: 'ASC' | 'DESC' | null) => void;
   setIsActive: (value: string) => void;
+  setSelectedType: (value: string) => void;
   setKeyword: (value: string) => void;
 
   loadCategoryAPI: ({ props }: { props: ListNetworkProps }) => Promise<void>;
@@ -83,6 +84,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
       pageIndex: 0,
       pageSize: 50,
       isActive: IEntityStatus.all,
+      selectedType: IEntityStatus.all,
       sortField: null,
       sortOrder: null,
     });
@@ -123,6 +125,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
   pageIndex: 0,
   pageSize: 50,
   isActive: IEntityStatus.active,
+  selectedType: IEntityStatus.all,
   keyword: "",
   sortField: null,
   sortOrder: null,
@@ -147,6 +150,10 @@ export const useCategoryStore = create<IState>((set, get) => ({
     set({ isActive: value });
   },
 
+  setSelectedType: (value) => {
+    set({ selectedType: value });
+  },
+
   setKeyword: (value) => {
     set({ keyword: value });
   },
@@ -156,7 +163,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
   loadCategoryAPI: async ({ props }: { props: ListNetworkProps }) => {
     try {
       set({ loading: true });
-      const { pageIndex, pageSize, isActive, keyword, sortField, sortOrder } = get();
+      const { pageIndex, pageSize, isActive, selectedType, keyword, sortField, sortOrder } = get();
 
       const variables: { input: CategoryInput } = {
         input: {
@@ -164,7 +171,6 @@ export const useCategoryStore = create<IState>((set, get) => ({
           limit: pageSize,
         },
       };
-      console.log("variables", variables);
 
       if (sortField) {
         variables.input.sortField = sortField;
@@ -175,6 +181,10 @@ export const useCategoryStore = create<IState>((set, get) => ({
 
       if (isActive && isActive !== IEntityStatus.all) {
         variables.input.isActive = isActive;
+      }
+
+      if (selectedType === "food" || selectedType === "drink") {
+        variables.input.type = selectedType;
       }
 
       if (keyword && keyword.trim() !== "") {
@@ -234,6 +244,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
         variables: {
           input: {
             name: props.name,
+            type: props.type || "food",
             ...(props.description ? { description: props.description } : {}),
             ...(props.photo ? { photo: props.photo } : {}),
             ...(props.isActive ? { isActive: props.isActive } : {}),
@@ -265,6 +276,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
           input: {
             _id: props._id,
             name: props.name,
+            ...(props.type ? { type: props.type } : {}),
             ...(props.description ? { description: props.description } : {}),
             ...(props.photo ? { photo: props.photo } : {}),
             ...(props.isActive ? { isActive: props.isActive } : {}),

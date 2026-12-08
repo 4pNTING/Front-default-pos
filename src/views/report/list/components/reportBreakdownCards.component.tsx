@@ -18,7 +18,11 @@ import CustomChip from "@core/components/mui/Chip";
 
 // Types
 import type { ApexOptions } from "apexcharts";
-import { TopSellingItemType, ReportSummaryType } from "../../type/reportType";
+import {
+  TopSellingItemType,
+  ReportSummaryType,
+  FoodDrinkBreakdownType,
+} from "../../type/reportType";
 
 const AppReactApexCharts = dynamic(() => import("@/libs/styles/AppReactApexCharts"), {
   ssr: false,
@@ -27,12 +31,14 @@ const AppReactApexCharts = dynamic(() => import("@/libs/styles/AppReactApexChart
 interface ReportBreakdownCardsProps {
   topItems: TopSellingItemType[];
   summary: ReportSummaryType;
+  foodDrinkBreakdown: FoodDrinkBreakdownType;
   lang: string;
 }
 
 export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> = ({
   topItems,
   summary,
+  foodDrinkBreakdown,
   lang,
 }) => {
   const theme = useTheme();
@@ -151,8 +157,138 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
     return "flex flex-col gap-4 flex-1";
   };
 
+  const totalCategoryRevenue =
+    foodDrinkBreakdown.foodRevenue + foodDrinkBreakdown.drinkRevenue;
+  const totalCategoryQty =
+    foodDrinkBreakdown.foodQuantity + foodDrinkBreakdown.drinkQuantity;
+
+  const foodRevenuePercent =
+    totalCategoryRevenue > 0
+      ? Math.round((foodDrinkBreakdown.foodRevenue / totalCategoryRevenue) * 100)
+      : 0;
+  const drinkRevenuePercent =
+    totalCategoryRevenue > 0 ? Math.max(0, 100 - foodRevenuePercent) : 0;
+
   return (
     <Grid container spacing={6}>
+      {/* Full-Width: Food vs Drink Sales Revenue Breakdown */}
+      <Grid item xs={12}>
+        <Card>
+          <CardHeader
+            avatar={
+              <CustomAvatar skin="light" variant="rounded" color="primary" size={38}>
+                <i className="tabler-tools-kitchen-2 text-[20px]" />
+              </CustomAvatar>
+            }
+            title={
+              isLao
+                ? "ສະຫຼຸບຍອດຂາຍແຍກຕາມປະເພດ (ອາຫານ vs ເຄື່ອງດື່ມ)"
+                : "Sales Breakdown: Food vs Drinks"
+            }
+            subheader={
+              isLao
+                ? `ລວມລາຍການທີ່ຊຳລະແລ້ວ ${totalCategoryQty.toLocaleString()} ລາຍການ • ${totalCategoryRevenue.toLocaleString()} ₭`
+                : `Total paid items: ${totalCategoryQty.toLocaleString()} • ${totalCategoryRevenue.toLocaleString()} ₭`
+            }
+            action={
+              <div className="flex items-center gap-2">
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="warning"
+                  icon={<i className="tabler-tools-kitchen-2 text-xs" />}
+                  label={`${isLao ? "ອາຫານ" : "Food"} ${foodRevenuePercent}%`}
+                />
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="info"
+                  icon={<i className="tabler-glass-full text-xs" />}
+                  label={`${isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ${drinkRevenuePercent}%`}
+                />
+              </div>
+            }
+          />
+          <CardContent className="flex flex-col gap-5 pt-0">
+            <Grid container spacing={4}>
+              {/* Food Box */}
+              <Grid item xs={12} md={6}>
+                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <CustomAvatar skin="light" variant="rounded" color="warning" size={44}>
+                        <i className="tabler-tools-kitchen-2 text-[22px]" />
+                      </CustomAvatar>
+                      <div>
+                        <Typography variant="subtitle1" className="font-bold">
+                          {isLao ? "ອາຫານ (Food)" : "Food Sales"}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {foodDrinkBreakdown.foodQuantity.toLocaleString()}{" "}
+                          {isLao ? "ລາຍການທີ່ຂາຍແລ້ວ" : "items sold"}
+                        </Typography>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Typography variant="h5" className="font-extrabold" color="warning.main">
+                        {foodDrinkBreakdown.foodRevenue.toLocaleString()} ₭
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {foodRevenuePercent}% {isLao ? "ຂອງຍອດຂາຍລວມ" : "of item revenue"}
+                      </Typography>
+                    </div>
+                  </div>
+                  <LinearProgress
+                    variant="determinate"
+                    color="warning"
+                    value={foodRevenuePercent}
+                    sx={{ height: 8, borderRadius: 4 }}
+                  />
+                </div>
+              </Grid>
+
+              {/* Drink Box */}
+              <Grid item xs={12} md={6}>
+                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <CustomAvatar skin="light" variant="rounded" color="info" size={44}>
+                        <i className="tabler-glass-full text-[22px]" />
+                      </CustomAvatar>
+                      <div>
+                        <Typography variant="subtitle1" className="font-bold">
+                          {isLao ? "ເຄື່ອງດື່ມ (Drinks)" : "Drink Sales"}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {foodDrinkBreakdown.drinkQuantity.toLocaleString()}{" "}
+                          {isLao ? "ລາຍການທີ່ຂາຍແລ້ວ" : "items sold"}
+                        </Typography>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Typography variant="h5" className="font-extrabold" color="info.main">
+                        {foodDrinkBreakdown.drinkRevenue.toLocaleString()} ₭
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {drinkRevenuePercent}% {isLao ? "ຂອງຍອດຂາຍລວມ" : "of item revenue"}
+                      </Typography>
+                    </div>
+                  </div>
+                  <LinearProgress
+                    variant="determinate"
+                    color="info"
+                    value={drinkRevenuePercent}
+                    sx={{ height: 8, borderRadius: 4 }}
+                  />
+                </div>
+              </Grid>
+            </Grid>
+          </CardContent>
+        </Card>
+      </Grid>
+
       {/* Left: Top 5 Best-Selling Dishes */}
       <Grid item xs={12} md={7}>
         <Card sx={{ height: "100%", display: "flex", flexDirection: "column" }}>
@@ -198,6 +334,21 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                         <Typography className="font-medium truncate" color="text.primary">
                           {item.menuItemName}
                         </Typography>
+                        {item.itemType && (
+                          <CustomChip
+                            round="true"
+                            size="small"
+                            variant="tonal"
+                            color={item.itemType === "drink" ? "info" : "warning"}
+                            label={(() => {
+                              if (item.itemType === "drink") {
+                                return isLao ? "ເຄື່ອງດື່ມ" : "Drink";
+                              }
+                              return isLao ? "ອາຫານ" : "Food";
+                            })()}
+                            sx={{ height: 18, fontSize: "10px" }}
+                          />
+                        )}
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
                         <Typography variant="body2" color="text.secondary">

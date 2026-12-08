@@ -26,13 +26,36 @@ const HeaderComponent = ({
   const {
     loading,
     setPagination,
+    setSelectedType,
     loadCategoryAPI,
-    pageIndex,
     pageSize,
     keyword,
     isActive,
+    selectedType,
     setToggleCreateComponent,
   } = useCategoryStore();
+
+  const statusOptions = [
+    { label: dic["all"] || "ທັງໝົດ", value: IEntityStatus.all },
+    { label: dic["active"] || "Active", value: IEntityStatus.active },
+    { label: dic["inactive"] || "Inactive", value: IEntityStatus.inactive },
+  ];
+
+  const typeOptions = [
+    { label: dic["all"] || "ທັງໝົດ", value: IEntityStatus.all },
+    { label: "ອາຫານ (Food)", value: "food" },
+    { label: "ເຄື່ອງດື່ມ (Drink)", value: "drink" },
+  ];
+
+  const getSelectedStatusOption = () => {
+    const match = statusOptions.find((opt) => opt.value === isActive);
+    return match || statusOptions[0];
+  };
+
+  const getSelectedTypeOption = () => {
+    const match = typeOptions.find((opt) => opt.value === selectedType);
+    return match || typeOptions[0];
+  };
 
   async function onSelectStatus(value: string) {
     try {
@@ -41,6 +64,29 @@ const HeaderComponent = ({
         pageSize: pageSize,
         keyword: keyword,
         isActive: value,
+        sortField: null,
+        sortOrder: null,
+      });
+
+      await loadCategoryAPI({
+        props: {
+          query: loadCategoryCall,
+          dictionary: dic,
+        },
+      });
+    } catch (error: any) {
+      ToastService.error(error.message);
+    }
+  }
+
+  async function onSelectType(value: string) {
+    try {
+      setSelectedType(value);
+      setPagination({
+        pageIndex: 0,
+        pageSize: pageSize,
+        keyword: keyword,
+        isActive: isActive,
         sortField: null,
         sortOrder: null,
       });
@@ -89,17 +135,14 @@ const HeaderComponent = ({
           </div>
 
           {/* Filters and Controls */}
-          <div className="flex items-start justify-between gap-4 mt-6">
+          <div className="flex flex-wrap items-start justify-between gap-4 mt-6">
             {/* Left: Filter and Search */}
-            <div className="flex items-center gap-3 flex-1">
+            <div className="flex flex-wrap items-center gap-3 flex-1">
               {/* Status Filter */}
-              <div className="w-[200px]">
+              <div className="w-[180px]">
                 <CustomAutocomplete
                   sx={{ width: "100%" }}
-                  options={[
-                    { label: dic["active"], value: IEntityStatus.active },
-                    { label: dic["inactive"], value: IEntityStatus.inactive },
-                  ]}
+                  options={statusOptions}
                   isOptionEqualToValue={(option, value) =>
                     option.value === value.value
                   }
@@ -119,13 +162,38 @@ const HeaderComponent = ({
                   onChange={(_, value) => {
                     onSelectStatus(value?.value || IEntityStatus.all);
                   }}
-                  value={
-                    isActive === IEntityStatus.active
-                      ? { label: dic["active"], value: IEntityStatus.active }
-                      : isActive === IEntityStatus.inactive
-                      ? { label: dic["inactive"], value: IEntityStatus.inactive }
-                      : { label: dic["all"], value: IEntityStatus.all }
+                  value={getSelectedStatusOption()}
+                  size="small"
+                  loading={loading}
+                  disabled={loading}
+                />
+              </div>
+
+              {/* Food / Drink Type Filter */}
+              <div className="w-[190px]">
+                <CustomAutocomplete
+                  sx={{ width: "100%" }}
+                  options={typeOptions}
+                  isOptionEqualToValue={(option, value) =>
+                    option.value === value.value
                   }
+                  getOptionLabel={(option) => option.label}
+                  renderInput={(params) => (
+                    <CustomTextField
+                      {...params}
+                      placeholder="ປະເພດ (Food/Drink)"
+                      InputProps={{
+                        ...params.InputProps,
+                        startAdornment: (
+                          <i className="tabler-tools-kitchen-2 text-[16px] mr-2" />
+                        ),
+                      }}
+                    />
+                  )}
+                  onChange={(_, value) => {
+                    onSelectType(value?.value || IEntityStatus.all);
+                  }}
+                  value={getSelectedTypeOption()}
                   size="small"
                   loading={loading}
                   disabled={loading}

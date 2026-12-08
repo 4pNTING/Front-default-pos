@@ -19,6 +19,8 @@ export const LOAD_ORDER = gql`
           orderId
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
@@ -52,6 +54,8 @@ export const LOAD_ORDER_BY_TABLE = gql`
           orderId
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
@@ -85,6 +89,8 @@ export const LOAD_ORDER_BY_ID = gql`
           orderId
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
@@ -118,6 +124,8 @@ export const CREATE_ORDER = gql`
           orderId
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
@@ -141,9 +149,12 @@ export const ADD_ORDER_ITEM = gql`
         orderId
         menuItemId
         menuItemName
+        categoryId
+        itemType
         quantity
         unitPrice
         totalPrice
+        status
         note
       }
     }
@@ -167,9 +178,12 @@ export const REMOVE_ORDER_ITEM = gql`
           orderId
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
+          status
           note
         }
       }

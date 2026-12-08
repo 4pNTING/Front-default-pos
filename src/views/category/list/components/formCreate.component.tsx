@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CategoryListProps } from "@/views/category/type/categoryType";
+import { CategoryItemType, CategoryListProps } from "@/views/category/type/categoryType";
 import {
   useCategoryStore,
   useCategoryMutations,
@@ -28,6 +28,7 @@ const CreateComponent = ({
   const { dictionary: dic } = props;
 
   const [name, setName] = useState("");
+  const [type, setType] = useState<CategoryItemType>("food");
   const [description, setDescription] = useState("");
 
   const { createCategoryMutation } = useCategoryMutations();
@@ -47,6 +48,7 @@ const CreateComponent = ({
 
   function clearForm() {
     setName("");
+    setType("food");
     setDescription("");
   }
 
@@ -61,6 +63,7 @@ const CreateComponent = ({
         props: {
           mutation: createCategoryMutation,
           name: name.trim(),
+          type,
         },
       });
 
@@ -150,7 +153,36 @@ const CreateComponent = ({
             />
           </div>
 
-
+          {/* Category Type Selector (Food / Drink) */}
+          <div className="mb-5">
+            <div className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+              ປະເພດ (Type) <span className="text-red-500 ml-1">*</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant={type === "food" ? "contained" : "outlined"}
+                color="warning"
+                onClick={() => setType("food")}
+                disabled={loading}
+                startIcon={<i className="tabler-tools-kitchen-2 text-[18px]" />}
+                sx={{ py: 1.25, fontWeight: 600 }}
+              >
+                ອາຫານ (Food)
+              </Button>
+              <Button
+                type="button"
+                variant={type === "drink" ? "contained" : "outlined"}
+                color="info"
+                onClick={() => setType("drink")}
+                disabled={loading}
+                startIcon={<i className="tabler-glass-full text-[18px]" />}
+                sx={{ py: 1.25, fontWeight: 600 }}
+              >
+                ເຄື່ອງດື່ມ (Drink)
+              </Button>
+            </div>
+          </div>
 
           {/* Footer Buttons */}
           <div className="flex items-center justify-end gap-2 pt-4 border-t border-gray-200">

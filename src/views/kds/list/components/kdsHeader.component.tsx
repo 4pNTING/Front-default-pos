@@ -50,6 +50,8 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
   const {
     statusFilter,
     setStatusFilter,
+    stationTypeFilter,
+    setStationTypeFilter,
     stationFilter,
     setStationFilter,
     categories,
@@ -61,6 +63,12 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
     setShowDemo,
     lastUpdated,
   } = useKdsStore();
+
+  const visibleCategories = categories.filter((c) => {
+    if (stationTypeFilter === "all") return true;
+    const catType = c.type === "drink" ? "drink" : "food";
+    return catType === stationTypeFilter;
+  });
 
   const toggleFullscreen = () => {
     if (typeof document === "undefined") {
@@ -90,10 +98,28 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
   };
 
   const getKdsTitle = (): string => {
+    if (stationTypeFilter === "drink") {
+      if (isLao) return "ຈໍສະແດງຜົນບາເຄື່ອງດື່ມ (Bar KDS)";
+      return "จอแสดงผลบาร์เครื่องดื่ม (Bar KDS)";
+    }
+    if (stationTypeFilter === "food") {
+      if (isLao) return "ຈໍສະແດງຜົນຄົວອາຫານ (Kitchen KDS)";
+      return "จอแสดงผลครัวอาหาร (Kitchen KDS)";
+    }
     if (isLao) {
       return "ລະບົບຈໍສະແດງຜົນໃນຄົວ (KDS)";
     }
     return "ระบบจอแสดงผลในครัว (KDS)";
+  };
+
+  const getHeaderAvatarColor = (): "warning" | "info" => {
+    if (stationTypeFilter === "drink") return "info";
+    return "warning";
+  };
+
+  const getHeaderAvatarIcon = (): string => {
+    if (stationTypeFilter === "drink") return "tabler-glass-full text-[26px]";
+    return "tabler-tools-kitchen-2 text-[26px]";
   };
 
   const getKdsSubtitle = (): string => {
@@ -209,8 +235,8 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
             </Breadcrumbs>
 
             <div className="flex items-center gap-3">
-              <CustomAvatar skin="light" variant="rounded" color="warning" size={46}>
-                <i className="tabler-tools-kitchen-2 text-[26px]" />
+              <CustomAvatar skin="light" variant="rounded" color={getHeaderAvatarColor()} size={46}>
+                <i className={getHeaderAvatarIcon()} />
               </CustomAvatar>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -221,7 +247,7 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
                     round="true"
                     size="small"
                     variant="tonal"
-                    color="warning"
+                    color={getHeaderAvatarColor()}
                     icon={<i className="tabler-flame text-xs" />}
                     label={getTicketCountLabel()}
                   />
@@ -243,7 +269,7 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
               sx={{ minWidth: 190 }}
             >
               <MenuItem value="all">{getAllStationsText()}</MenuItem>
-              {categories.map((c) => (
+              {visibleCategories.map((c) => (
                 <MenuItem key={c._id} value={c._id}>
                   {c.name}
                 </MenuItem>
@@ -293,8 +319,8 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
           </div>
         </div>
 
-        {/* Bottom Row: Vuexy Pill Tabs */}
-        <div className="pt-3 border-t border-divider">
+        {/* Bottom Row: Station Type Switcher (Kitchen vs Bar) + Vuexy Pill Status Tabs */}
+        <div className="pt-3 border-t border-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <TabContext value={statusFilter}>
             <CustomTabList
               pill="true"
@@ -346,6 +372,37 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
               />
             </CustomTabList>
           </TabContext>
+
+          {/* Kitchen (Food) vs Bar (Drink) Station Switcher */}
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+            <Button
+              size="small"
+              variant={stationTypeFilter === "all" ? "contained" : "tonal"}
+              color={stationTypeFilter === "all" ? "primary" : "secondary"}
+              onClick={() => setStationTypeFilter("all")}
+              startIcon={<i className="tabler-layout-grid text-base" />}
+            >
+              {isLao ? "ທຸກສເຕຊັ່ນ" : "ทุกสเตชั่น"}
+            </Button>
+            <Button
+              size="small"
+              variant={stationTypeFilter === "food" ? "contained" : "tonal"}
+              color={stationTypeFilter === "food" ? "warning" : "secondary"}
+              onClick={() => setStationTypeFilter("food")}
+              startIcon={<i className="tabler-tools-kitchen-2 text-base" />}
+            >
+              {isLao ? "ຄົວອາຫານ (Food)" : "ครัวอาหาร (Food)"}
+            </Button>
+            <Button
+              size="small"
+              variant={stationTypeFilter === "drink" ? "contained" : "tonal"}
+              color={stationTypeFilter === "drink" ? "info" : "secondary"}
+              onClick={() => setStationTypeFilter("drink")}
+              startIcon={<i className="tabler-glass-full text-base" />}
+            >
+              {isLao ? "ບາເຄື່ອງດື່ມ (Bar)" : "บาร์เครื่องดื่ม (Bar)"}
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>

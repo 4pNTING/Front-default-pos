@@ -21,6 +21,7 @@ import {
   OrderStatusFilter,
   ReportSummaryType,
   TopSellingItemType,
+  FoodDrinkBreakdownType,
   PrintableReceiptModalData,
 } from "../type/reportType";
 import { ToastService } from "@/utils/toastService";
@@ -243,17 +244,53 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     };
   }, [filteredOrders]);
 
+  // Food vs Drink Sales Breakdown (from paid orders in current range)
+  const foodDrinkBreakdown: FoodDrinkBreakdownType = useMemo(() => {
+    let foodRevenue = 0;
+    let foodQuantity = 0;
+    let drinkRevenue = 0;
+    let drinkQuantity = 0;
+
+    filteredOrders
+      .filter((o) => isPaidStatus(o.status))
+      .forEach((order) => {
+        (order.items || []).forEach((item) => {
+          const qty = Number(item.quantity) || 0;
+          const rev = Number(item.totalPrice) || 0;
+          if (item.itemType === "drink") {
+            drinkQuantity += qty;
+            drinkRevenue += rev;
+          } else {
+            foodQuantity += qty;
+            foodRevenue += rev;
+          }
+        });
+      });
+
+    return {
+      foodRevenue,
+      foodQuantity,
+      drinkRevenue,
+      drinkQuantity,
+    };
+  }, [filteredOrders]);
+
   // Top Selling Items (from paid orders in current range)
   const topItems: TopSellingItemType[] = useMemo(() => {
-    const itemMap = new Map<string, { name: string; quantity: number; revenue: number }>();
+    const itemMap = new Map<
+      string,
+      { name: string; itemType: "food" | "drink"; quantity: number; revenue: number }
+    >();
 
     filteredOrders
       .filter((o) => isPaidStatus(o.status))
       .forEach((order) => {
         (order.items || []).forEach((item) => {
           const key = item.menuItemId || item.menuItemName;
+          const resolvedType: "food" | "drink" = item.itemType === "drink" ? "drink" : "food";
           const current = itemMap.get(key) || {
             name: item.menuItemName || "Unknown",
+            itemType: resolvedType,
             quantity: 0,
             revenue: 0,
           };
@@ -266,6 +303,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     const list = Array.from(itemMap.entries()).map(([id, data]) => ({
       menuItemId: id,
       menuItemName: data.name,
+      itemType: data.itemType,
       quantity: data.quantity,
       totalRevenue: data.revenue,
       percentage: 0,
@@ -394,9 +432,14 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
         <ReportSummaryCardsComponent summary={summary} lang={lang} />
       </Grid>
 
-      {/* 3. Top Selling & Status Distribution Breakdown */}
+      {/* 3. Food vs Drink, Top Selling & Status Distribution Breakdown */}
       <Grid item xs={12}>
-        <ReportBreakdownCardsComponent topItems={topItems} summary={summary} lang={lang} />
+        <ReportBreakdownCardsComponent
+          topItems={topItems}
+          summary={summary}
+          foodDrinkBreakdown={foodDrinkBreakdown}
+          lang={lang}
+        />
       </Grid>
 
       {/* 4. Detailed Orders History Table */}

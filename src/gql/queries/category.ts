@@ -7,6 +7,7 @@ export const LOAD_CATEGORY = gql`
       category {
         _id
         name
+        type
         description
         photo
         isActive
@@ -23,6 +24,7 @@ export const LOAD_CATEGORY_BY_ID = gql`
       category {
         _id
         name
+        type
         description
         photo
         isActive
@@ -39,6 +41,7 @@ export const CREATE_CATEGORY = gql`
       category {
         _id
         name
+        type
         description
         photo
         isActive
@@ -55,6 +58,7 @@ export const UPDATE_CATEGORY = gql`
       category {
         _id
         name
+        type
         description
         photo
         isActive

@@ -17,6 +17,7 @@ export const LOAD_PUBLIC_MENU_QUERY = `
       categories {
         _id
         name
+        type
         description
         photo
       }
@@ -27,6 +28,7 @@ export const LOAD_PUBLIC_MENU_QUERY = `
         photo
         price
         categoryId
+        categoryType
         isAvailable
         options {
           _id
@@ -64,6 +66,8 @@ export const CREATE_PUBLIC_ORDER_MUTATION = `
           _id
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice
@@ -102,6 +106,8 @@ export const LOAD_PUBLIC_TABLE_ORDER_QUERY = `
           _id
           menuItemId
           menuItemName
+          categoryId
+          itemType
           quantity
           unitPrice
           totalPrice

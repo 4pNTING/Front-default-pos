@@ -5,6 +5,7 @@ import {
   CartItemType,
   POSTableType,
   CurrencyType,
+  MenuItemKind,
   POSViewMode,
   IEntityStatus,
   IPosOrderStatus,
@@ -68,7 +69,7 @@ interface POSState {
   // Master data
   tables: POSTableType[];
   zones: { _id: string; name: string }[];
-  categories: { _id: string; name: string }[];
+  categories: { _id: string; name: string; type?: MenuItemKind }[];
   menuItems: any[];
   allOrders: OrderType[];
   activeOrders: OrderType[];

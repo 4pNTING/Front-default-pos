@@ -7,7 +7,7 @@ import {
   Box,
   Button,
 } from "@mui/material";
-import { CategoryListProps, CategoryType } from "@/views/category/type/categoryType";
+import { CategoryItemType, CategoryListProps, CategoryType } from "@/views/category/type/categoryType";
 import {
   useCategoryStore,
   useCategoryMutations,
@@ -33,6 +33,7 @@ export default function FormUpdateComponent({
 }: FormUpdateComponentProps) {
   const { dictionary: dic } = props;
   const [name, setName] = useState("");
+  const [type, setType] = useState<CategoryItemType>("food");
   const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -42,12 +43,14 @@ export default function FormUpdateComponent({
   useEffect(() => {
     if (item) {
       setName(item.name || "");
+      setType(item.type === "drink" ? "drink" : "food");
       setDescription(item.description || "");
     }
   }, [item]);
 
   const handleClose = () => {
     setName("");
+    setType("food");
     setDescription("");
     setLoading(false);
     onClose();
@@ -67,6 +70,7 @@ export default function FormUpdateComponent({
           _id: item._id,
           mutation: updateCategoryMutation,
           name: name.trim(),
+          type,
         },
       });
 
@@ -157,7 +161,36 @@ export default function FormUpdateComponent({
             />
           </div>
 
-
+          {/* Category Type Selector (Food / Drink) */}
+          <div className="mb-5">
+            <div className="text-sm font-medium text-gray-700 mb-2 flex items-center">
+              ປະເພດ (Type) <span className="text-red-500 ml-1">*</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Button
+                type="button"
+                variant={type === "food" ? "contained" : "outlined"}
+                color="warning"
+                onClick={() => setType("food")}
+                disabled={loading}
+                startIcon={<i className="tabler-tools-kitchen-2 text-[18px]" />}
+                sx={{ py: 1.25, fontWeight: 600 }}
+              >
+                ອາຫານ (Food)
+              </Button>
+              <Button
+                type="button"
+                variant={type === "drink" ? "contained" : "outlined"}
+                color="info"
+                onClick={() => setType("drink")}
+                disabled={loading}
+                startIcon={<i className="tabler-glass-full text-[18px]" />}
+                sx={{ py: 1.25, fontWeight: 600 }}
+              >
+                ເຄື່ອງດື່ມ (Drink)
+              </Button>
+            </div>
+          </div>
 
           {/* Footer */}
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">

@@ -1,7 +1,7 @@
 "use client";
 
 import { create } from "zustand";
-import { KdsStoreState, KdsStatusFilter } from "../type/kdsType";
+import { KdsStoreState, KdsStatusFilter, KdsStationTypeFilter } from "../type/kdsType";
 import { OrderType, POSTableType } from "@/views/pos/type/posType";
 import { CategoryType } from "@/views/category/type/categoryType";
 
@@ -12,6 +12,7 @@ export const useKdsStore = create<KdsStoreState>((set) => ({
   loading: true,
   isRefetching: false,
   statusFilter: "all_active",
+  stationTypeFilter: "all",
   stationFilter: "all",
   checkedItems: {},
   audioEnabled: true,
@@ -20,6 +21,9 @@ export const useKdsStore = create<KdsStoreState>((set) => ({
   lastUpdated: new Date(),
 
   setStatusFilter: (statusFilter: KdsStatusFilter) => set({ statusFilter }),
+
+  setStationTypeFilter: (stationTypeFilter: KdsStationTypeFilter) =>
+    set({ stationTypeFilter, stationFilter: "all" }),
 
   setStationFilter: (stationFilter: string) => set({ stationFilter }),
 

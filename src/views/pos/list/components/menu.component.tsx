@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Image from "next/image";
+import Button from "@mui/material/Button";
 import { usePOSStore } from "../../store/posStore";
 import { POSListProps, IEntityStatus } from "../../type/posType";
 import { resolveImageUrl } from "@/utils/imageUrl";
@@ -61,6 +62,42 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   } = usePOSStore();
 
   const [selectedOptionItem, setSelectedOptionItem] = useState<any | null>(null);
+  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink">("all");
+
+  const categoryTypeMap = useMemo(() => {
+    const map = new Map<string, "food" | "drink">();
+    for (const cat of categories) {
+      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+    }
+    return map;
+  }, [categories]);
+
+  const { foodCount, drinkCount } = useMemo(() => {
+    let food = 0;
+    let drink = 0;
+    for (const item of menuItems) {
+      const catType = item?.categoryType === "drink" || categoryTypeMap.get(item.categoryId) === "drink";
+      if (catType) {
+        drink += 1;
+      } else {
+        food += 1;
+      }
+    }
+    return { foodCount: food, drinkCount: drink };
+  }, [menuItems, categoryTypeMap]);
+
+  const visibleCategories = useMemo(() => {
+    if (selectedItemType === "all") return categories;
+    return categories.filter((cat) => {
+      const catType = cat.type === "drink" ? "drink" : "food";
+      return catType === selectedItemType;
+    });
+  }, [categories, selectedItemType]);
+
+  const handleSelectItemType = (nextType: "all" | "food" | "drink") => {
+    setSelectedItemType(nextType);
+    setSelectedCategoryId(IEntityStatus.all);
+  };
 
   const [layoutMode, setLayoutMode] = useState<"grid" | "list">(() => {
     if (typeof window !== "undefined") {
@@ -117,9 +154,16 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
     return found ? found.name : "";
   };
 
-  // Filter items by category and search keyword, then sort
+  // Filter items by food/drink type, category, and search keyword, then sort
   const filteredItems = useMemo(() => {
     const list = menuItems.filter((item) => {
+      if (selectedItemType !== "all") {
+        const itemKind =
+          item?.categoryType === "drink" || categoryTypeMap.get(item.categoryId) === "drink"
+            ? "drink"
+            : "food";
+        if (itemKind !== selectedItemType) return false;
+      }
       const matchesCategory =
         selectedCategoryId === IEntityStatus.all || item.categoryId === selectedCategoryId;
       const matchesKeyword =
@@ -156,7 +200,7 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
     }
 
     return list;
-  }, [menuItems, selectedCategoryId, menuSearchKeyword, sortMode]);
+  }, [menuItems, selectedItemType, categoryTypeMap, selectedCategoryId, menuSearchKeyword, sortMode]);
 
   // Helper to get quantity of an item currently in local cart
   const getItemCartQty = (itemId: string) => {
@@ -164,38 +208,62 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
     return found ? found.quantity : 0;
   };
 
+  const getVisibleAllCount = () => {
+    if (selectedItemType === "food") return foodCount;
+    if (selectedItemType === "drink") return drinkCount;
+    return menuItems.length;
+  };
+
+  const getSortTitle = () => {
+    if (sortMode === "asc") return "A - Z (Ascending) - Click for Z - A";
+    if (sortMode === "desc") return "Z - A (Descending) - Click to Reset";
+    return "Sort A - Z";
+  };
+
+  const getSortIconClass = () => {
+    if (sortMode === "asc") return "tabler-sort-ascending-letters";
+    if (sortMode === "desc") return "tabler-sort-descending-letters";
+    return "tabler-arrows-sort text-gray-400";
+  };
+
+  const isLao = lang.startsWith("la");
+
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden p-4 md:p-6 space-y-4">
-      {/* Top Toolbar: Categories + Side-by-Side (A-Z Sort + Grid/List Icons) */}
-      <div className="flex items-center justify-between gap-3">
-        {/* Category Pills Slider */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin flex-1 min-w-0">
-          <button
-            onClick={() => setSelectedCategoryId(IEntityStatus.all)}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-              selectedCategoryId === IEntityStatus.all
-                ? "bg-[#2F57AB] text-white shadow-sm"
-                : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#2F57AB]"
-            }`}
+    <div className="flex-1 flex flex-col h-full overflow-hidden p-4 md:p-6 space-y-3">
+      {/* Row 1: Food / Drink Type Switcher + Sort & Layout Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Food vs Drink Tabs */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <Button
+            size="small"
+            variant={selectedItemType === "all" ? "contained" : "tonal"}
+            color={selectedItemType === "all" ? "primary" : "secondary"}
+            onClick={() => handleSelectItemType("all")}
+            startIcon={<i className="tabler-layout-grid text-base" />}
+            sx={{ borderRadius: "999px", px: 2, fontWeight: 600 }}
           >
-            {dic.posPage?.allCategories ?? "All Items"} ({menuItems.length})
-          </button>
-          {categories.map((cat) => {
-            const countInCat = menuItems.filter((m) => m.categoryId === cat._id).length;
-            return (
-              <button
-                key={cat._id}
-                onClick={() => setSelectedCategoryId(cat._id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
-                  selectedCategoryId === cat._id
-                    ? "bg-[#2F57AB] text-white shadow-sm"
-                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#2F57AB]"
-                }`}
-              >
-                {cat.name} ({countInCat})
-              </button>
-            );
-          })}
+            {isLao ? "ທັງໝົດ" : "All"} ({menuItems.length})
+          </Button>
+          <Button
+            size="small"
+            variant={selectedItemType === "food" ? "contained" : "tonal"}
+            color={selectedItemType === "food" ? "warning" : "secondary"}
+            onClick={() => handleSelectItemType("food")}
+            startIcon={<i className="tabler-tools-kitchen-2 text-base" />}
+            sx={{ borderRadius: "999px", px: 2, fontWeight: 600 }}
+          >
+            {isLao ? "ອາຫານ" : "Food"} ({foodCount})
+          </Button>
+          <Button
+            size="small"
+            variant={selectedItemType === "drink" ? "contained" : "tonal"}
+            color={selectedItemType === "drink" ? "info" : "secondary"}
+            onClick={() => handleSelectItemType("drink")}
+            startIcon={<i className="tabler-glass-full text-base" />}
+            sx={{ borderRadius: "999px", px: 2, fontWeight: 600 }}
+          >
+            {isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ({drinkCount})
+          </Button>
         </div>
 
         {/* Right Side: A-Z Sort + View Mode Switcher (Grid vs List Icons) */}
@@ -209,23 +277,9 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                 ? "bg-[#2F57AB] text-white border-[#2F57AB]"
                 : "bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 border-gray-200 dark:border-gray-700 hover:border-[#2F57AB] hover:text-[#2F57AB]"
             }`}
-            title={
-              sortMode === "asc"
-                ? "A - Z (Ascending) - Click for Z - A"
-                : sortMode === "desc"
-                ? "Z - A (Descending) - Click to Reset"
-                : "Sort A - Z"
-            }
+            title={getSortTitle()}
           >
-            <i
-              className={`text-base ${
-                sortMode === "asc"
-                  ? "tabler-sort-ascending-letters"
-                  : sortMode === "desc"
-                  ? "tabler-sort-descending-letters"
-                  : "tabler-arrows-sort text-gray-400"
-              }`}
-            />
+            <i className={`text-base ${getSortIconClass()}`} />
             <span>{sortMode === "desc" ? "Z - A" : "A - Z"}</span>
           </button>
 
@@ -257,6 +311,45 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Row 2: Sub-Category Pills Slider */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-thin">
+        <button
+          onClick={() => setSelectedCategoryId(IEntityStatus.all)}
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+            selectedCategoryId === IEntityStatus.all
+              ? "bg-[#2F57AB] text-white shadow-sm"
+              : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#2F57AB]"
+          }`}
+        >
+          {dic.posPage?.allCategories ?? "All Items"} ({getVisibleAllCount()})
+        </button>
+        {visibleCategories.map((cat) => {
+          const countInCat = menuItems.filter((m) => m.categoryId === cat._id).length;
+          return (
+            <button
+              key={cat._id}
+              onClick={() => setSelectedCategoryId(cat._id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 ${
+                selectedCategoryId === cat._id
+                  ? "bg-[#2F57AB] text-white shadow-sm"
+                  : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#2F57AB]"
+              }`}
+            >
+              <i
+                className={
+                  cat.type === "drink"
+                    ? "tabler-glass-full text-[13px]"
+                    : "tabler-tools-kitchen-2 text-[13px]"
+                }
+              />
+              <span>
+                {cat.name} ({countInCat})
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Menu Content Area: Grid or List */}

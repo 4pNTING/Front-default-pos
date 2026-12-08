@@ -1,5 +1,7 @@
 import { getDictionary } from "@/utils/getDictionary";
 
+export type CategoryItemType = "food" | "drink";
+
 export type CategoryListProps = {
   dictionary: Awaited<ReturnType<typeof getDictionary>>;
   lang: string;
@@ -23,6 +25,7 @@ export type ListNetworkProps = {
 export type CreateNetworkProps = {
   mutation: any;
   name: string;
+  type?: CategoryItemType;
   description?: string;
   photo?: string;
   isActive?: string;
@@ -33,6 +36,7 @@ export type UpdateNetworkProps = {
   mutation: any;
   _id: string;
   name?: string;
+  type?: CategoryItemType;
   description?: string;
   photo?: string;
   isActive?: string;
@@ -52,6 +56,7 @@ export type RestoreNetworkProps = {
 export interface CategoryType {
   _id?: string;
   name: string;
+  type?: CategoryItemType;
   description?: string;
   photo?: string;
   isActive?: string;
@@ -62,6 +67,7 @@ export interface CategoryType {
 export interface CategoryInput {
   _id?: string;
   name?: string | null;
+  type?: CategoryItemType | null;
   description?: string | null;
   photo?: string | null;
   isActive?: string | null;

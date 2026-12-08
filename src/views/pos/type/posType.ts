@@ -17,11 +17,15 @@ export type POSListProps = {
   lang: string;
 };
 
+export type MenuItemKind = "food" | "drink";
+
 export interface OrderItemType {
   _id?: string;
   orderId?: string;
   menuItemId: string;
   menuItemName: string;
+  categoryId?: string;
+  itemType?: MenuItemKind;
   quantity: number;
   unitPrice: number;
   totalPrice: number;
@@ -82,7 +86,7 @@ export type POSViewMode = IPosViewMode;
 export interface SetMasterDataPayload {
   rawTables: POSTableType[];
   zones: { _id: string; name: string }[];
-  categories: { _id: string; name: string }[];
+  categories: { _id: string; name: string; type?: MenuItemKind }[];
   menuItems: any[];
   allOrders: OrderType[];
   currencies: CurrencyType[];
