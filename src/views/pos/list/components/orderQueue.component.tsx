@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { usePOSStore, usePOSMutations } from "../../store/posStore";
 import { OrderType, POSListProps, IPosOrderStatus } from "../../type/posType";
+import { getStatusLabel } from "@/utils/orderStatusUtils";
 
 const OrderQueueComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   // Var
@@ -180,9 +181,16 @@ const OrderQueueComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                         className="flex items-start justify-between text-xs"
                       >
                         <div className="flex-1 pr-2">
-                          <span className="font-semibold text-gray-800 dark:text-gray-200">
-                            {item.quantity}× {item.menuItemName}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-semibold text-gray-800 dark:text-gray-200">
+                              {item.quantity}× {item.menuItemName}
+                            </span>
+                            {item.status && (
+                              <span className="px-1.5 py-0.2 rounded bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-[10px] font-medium">
+                                {getStatusLabel(item.status, lang)}
+                              </span>
+                            )}
+                          </div>
                           {item.note && (
                             <span className="text-[10px] text-amber-600 block italic">
                               {item.note}

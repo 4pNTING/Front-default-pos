@@ -398,6 +398,18 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                         ↳ {item.note}
                       </Typography>
                     )}
+                    {item.status && (
+                      <div className="mt-1">
+                        <CustomChip
+                          round="true"
+                          size="small"
+                          variant="tonal"
+                          color={getStatusChipColor(item.status)}
+                          label={getStatusLabel(item.status, lang, { variant: "kds" })}
+                          sx={{ height: 18, fontSize: "10px" }}
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
 
