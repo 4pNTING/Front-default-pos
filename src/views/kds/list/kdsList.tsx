@@ -472,7 +472,7 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       await updateOrderStatusMutation({
         variables: {
           input: {
-            orderId: order._id,
+            _id: order._id,
             status: newStatus,
           },
         },
