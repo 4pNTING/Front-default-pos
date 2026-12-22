@@ -7,7 +7,7 @@ export interface KdsProps {
 }
 
 export type KdsStatusFilter = "all" | "all_active" | "confirmed" | "preparing" | "served";
-export type KdsStationTypeFilter = "all" | "food" | "drink";
+export type KdsStationTypeFilter = "all" | "food" | "drink" | "other";
 
 export interface KdsElapsedInfo {
   text: string;

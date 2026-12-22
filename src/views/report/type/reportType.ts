@@ -23,7 +23,7 @@ export interface ReportSummaryType {
 export interface TopSellingItemType {
   menuItemId: string;
   menuItemName: string;
-  itemType?: "food" | "drink";
+  itemType?: "food" | "drink" | "other";
   quantity: number;
   totalRevenue: number;
   percentage: number;
@@ -34,6 +34,8 @@ export interface FoodDrinkBreakdownType {
   foodQuantity: number;
   drinkRevenue: number;
   drinkQuantity: number;
+  otherRevenue: number;
+  otherQuantity: number;
 }
 
 export interface PrintableReceiptModalData {

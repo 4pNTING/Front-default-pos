@@ -244,12 +244,14 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
     };
   }, [filteredOrders]);
 
-  // Food vs Drink Sales Breakdown (from paid orders in current range)
+  // Food vs Drink vs Other Sales Breakdown (from paid orders in current range)
   const foodDrinkBreakdown: FoodDrinkBreakdownType = useMemo(() => {
     let foodRevenue = 0;
     let foodQuantity = 0;
     let drinkRevenue = 0;
     let drinkQuantity = 0;
+    let otherRevenue = 0;
+    let otherQuantity = 0;
 
     filteredOrders
       .filter((o) => isPaidStatus(o.status))
@@ -260,6 +262,9 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
           if (item.itemType === "drink") {
             drinkQuantity += qty;
             drinkRevenue += rev;
+          } else if (item.itemType === "other") {
+            otherQuantity += qty;
+            otherRevenue += rev;
           } else {
             foodQuantity += qty;
             foodRevenue += rev;
@@ -272,6 +277,8 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
       foodQuantity,
       drinkRevenue,
       drinkQuantity,
+      otherRevenue,
+      otherQuantity,
     };
   }, [filteredOrders]);
 
@@ -279,7 +286,7 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
   const topItems: TopSellingItemType[] = useMemo(() => {
     const itemMap = new Map<
       string,
-      { name: string; itemType: "food" | "drink"; quantity: number; revenue: number }
+      { name: string; itemType: "food" | "drink" | "other"; quantity: number; revenue: number }
     >();
 
     filteredOrders
@@ -287,7 +294,12 @@ export const ReportList: React.FC<{ props: ReportListProps }> = ({ props }) => {
       .forEach((order) => {
         (order.items || []).forEach((item) => {
           const key = item.menuItemId || item.menuItemName;
-          const resolvedType: "food" | "drink" = item.itemType === "drink" ? "drink" : "food";
+          let resolvedType: "food" | "drink" | "other" = "food";
+          if (item.itemType === "drink") {
+            resolvedType = "drink";
+          } else if (item.itemType === "other") {
+            resolvedType = "other";
+          }
           const current = itemMap.get(key) || {
             name: item.menuItemName || "Unknown",
             itemType: resolvedType,

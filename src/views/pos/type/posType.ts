@@ -17,7 +17,7 @@ export type POSListProps = {
   lang: string;
 };
 
-export type MenuItemKind = "food" | "drink";
+export type MenuItemKind = "food" | "drink" | "other";
 
 export interface OrderItemType {
   _id?: string;

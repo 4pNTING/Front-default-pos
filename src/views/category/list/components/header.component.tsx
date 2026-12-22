@@ -45,6 +45,7 @@ const HeaderComponent = ({
     { label: dic["all"] || "ທັງໝົດ", value: IEntityStatus.all },
     { label: "ອາຫານ (Food)", value: "food" },
     { label: "ເຄື່ອງດື່ມ (Drink)", value: "drink" },
+    { label: "ອື່ນໆ (Other)", value: "other" },
   ];
 
   const getSelectedStatusOption = () => {

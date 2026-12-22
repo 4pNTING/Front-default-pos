@@ -12,7 +12,7 @@ export interface PublicTable {
   zone?: PublicZone | null;
 }
 
-export type PublicItemType = "food" | "drink";
+export type PublicItemType = "food" | "drink" | "other";
 
 export interface PublicCategory {
   _id: string;

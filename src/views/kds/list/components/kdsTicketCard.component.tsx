@@ -35,7 +35,7 @@ interface KdsTicketCardProps {
   lang: string;
   stationTypeFilter?: KdsStationTypeFilter;
   stationFilter?: string;
-  categoryTypeMap?: Map<string, "food" | "drink">;
+  categoryTypeMap?: Map<string, "food" | "drink" | "other">;
   onUpdateStatus: (order: OrderType, newStatus: string) => Promise<void>;
 }
 
@@ -91,11 +91,12 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
 
   const resolvedZoneName = zoneName || table?.zoneName || "";
 
-  const resolveItemKind = (item: OrderItemType): "food" | "drink" => {
+  const resolveItemKind = (item: OrderItemType): "food" | "drink" | "other" => {
     if (item.itemType === "drink") return "drink";
+    if (item.itemType === "other") return "other";
     if (item.itemType === "food") return "food";
-    if (item.categoryId && categoryTypeMap?.get(item.categoryId) === "drink") {
-      return "drink";
+    if (item.categoryId && categoryTypeMap?.has(item.categoryId)) {
+      return categoryTypeMap.get(item.categoryId) || "food";
     }
     return "food";
   };
@@ -232,17 +233,35 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
 
   const getItemAvatarColor = (
     isChecked: boolean,
-    isDrink: boolean
-  ): "success" | "info" | "secondary" => {
+    kind: "food" | "drink" | "other"
+  ): "success" | "info" | "warning" | "secondary" => {
     if (isChecked) return "success";
-    if (isDrink) return "info";
-    return "secondary";
+    if (kind === "drink") return "info";
+    if (kind === "other") return "secondary";
+    return "warning";
   };
 
-  const getItemAvatarIcon = (isChecked: boolean, isDrink: boolean): string => {
+  const getItemAvatarIcon = (isChecked: boolean, kind: "food" | "drink" | "other"): string => {
     if (isChecked) return "tabler-check text-sm";
-    if (isDrink) return "tabler-glass-full text-sm";
+    if (kind === "drink") return "tabler-glass-full text-sm";
+    if (kind === "other") return "tabler-package text-sm";
     return "tabler-soup text-sm";
+  };
+
+  const getItemKindChipColor = (kind: "food" | "drink" | "other"): "warning" | "info" | "secondary" => {
+    if (kind === "drink") return "info";
+    if (kind === "other") return "secondary";
+    return "warning";
+  };
+
+  const getItemKindChipLabel = (kind: "food" | "drink" | "other"): string => {
+    if (kind === "drink") {
+      return isLao ? "ເຄື່ອງດື່ມ" : "เครื่องดื่ม";
+    }
+    if (kind === "other") {
+      return isLao ? "ອື່ນໆ" : "อื่นๆ";
+    }
+    return isLao ? "ອາຫານ" : "อาหาร";
   };
 
   const getItemQtyChipColor = (isChecked: boolean): "secondary" | "warning" => {
@@ -391,7 +410,7 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
         {items.map((item, idx) => {
           const itemKey = `${order._id}_${item._id || idx}`;
           const isChecked = !!checkedItems[itemKey];
-          const isDrink = resolveItemKind(item) === "drink";
+          const itemKind = resolveItemKind(item);
 
           return (
             <Tooltip
@@ -408,10 +427,10 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                   <CustomAvatar
                     skin="light"
                     variant="rounded"
-                    color={getItemAvatarColor(isChecked, isDrink)}
+                    color={getItemAvatarColor(isChecked, itemKind)}
                     size={28}
                   >
-                    <i className={getItemAvatarIcon(isChecked, isDrink)} />
+                    <i className={getItemAvatarIcon(isChecked, itemKind)} />
                   </CustomAvatar>
 
                   <div className="min-w-0 flex-1">
@@ -433,11 +452,8 @@ export const KdsTicketCardComponent: React.FC<KdsTicketCardProps> = ({
                           round="true"
                           size="small"
                           variant="tonal"
-                          color={isDrink ? "info" : "warning"}
-                          label={(() => {
-                            if (isDrink) return isLao ? "ເຄື່ອງດື່ມ" : "เครื่องดื่ม";
-                            return isLao ? "ອາຫານ" : "อาหาร";
-                          })()}
+                          color={getItemKindChipColor(itemKind)}
+                          label={getItemKindChipLabel(itemKind)}
                           sx={{ height: 18, fontSize: "10px" }}
                         />
                       )}

@@ -55,7 +55,7 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
   const [activeOrder, setActiveOrder] = useState<PublicOrder | null>(null);
 
   // Filter state
-  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink">("all");
+  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink" | "other">("all");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
   const [searchKeyword, setSearchKeyword] = useState<string>("");
 
@@ -119,49 +119,77 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
   }, [pollTableOrder, errorMsg, table]);
 
   const categoryTypeMap = useMemo(() => {
-    const map = new Map<string, "food" | "drink">();
+    const map = new Map<string, "food" | "drink" | "other">();
     for (const cat of categories) {
-      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+      if (cat.type === "drink") {
+        map.set(cat._id, "drink");
+      } else if (cat.type === "other") {
+        map.set(cat._id, "other");
+      } else {
+        map.set(cat._id, "food");
+      }
     }
     return map;
   }, [categories]);
 
   const resolveMenuItemType = useCallback(
-    (item: PublicMenuItem): "food" | "drink" => {
+    (item: PublicMenuItem): "food" | "drink" | "other" => {
       if (item.categoryType === "drink") return "drink";
+      if (item.categoryType === "other") return "other";
       if (item.categoryType === "food") return "food";
-      if (item.categoryId && categoryTypeMap.get(item.categoryId) === "drink") {
-        return "drink";
+      if (item.categoryId && categoryTypeMap.has(item.categoryId)) {
+        return categoryTypeMap.get(item.categoryId) || "food";
       }
       return "food";
     },
     [categoryTypeMap]
   );
 
-  const { foodCount, drinkCount } = useMemo(() => {
+  const { foodCount, drinkCount, otherCount } = useMemo(() => {
     let food = 0;
     let drink = 0;
+    let other = 0;
     for (const item of menuItems) {
-      if (resolveMenuItemType(item) === "drink") {
+      const kind = resolveMenuItemType(item);
+      if (kind === "drink") {
         drink += 1;
+      } else if (kind === "other") {
+        other += 1;
       } else {
         food += 1;
       }
     }
-    return { foodCount: food, drinkCount: drink };
+    return { foodCount: food, drinkCount: drink, otherCount: other };
   }, [menuItems, resolveMenuItemType]);
 
   const visibleCategories = useMemo(() => {
     if (selectedItemType === "all") return categories;
     return categories.filter((cat) => {
-      const catType = cat.type === "drink" ? "drink" : "food";
+      let catType: "food" | "drink" | "other" = "food";
+      if (cat.type === "drink") {
+        catType = "drink";
+      } else if (cat.type === "other") {
+        catType = "other";
+      }
       return catType === selectedItemType;
     });
   }, [categories, selectedItemType]);
 
-  const handleSelectItemType = (nextType: "all" | "food" | "drink") => {
+  const handleSelectItemType = (nextType: "all" | "food" | "drink" | "other") => {
     setSelectedItemType(nextType);
     setSelectedCategoryId("all");
+  };
+
+  const getPlaceholderAvatarColor = (kind: "food" | "drink" | "other"): "warning" | "info" | "secondary" => {
+    if (kind === "drink") return "info";
+    if (kind === "other") return "secondary";
+    return "warning";
+  };
+
+  const getPlaceholderAvatarIcon = (kind: "food" | "drink" | "other"): string => {
+    if (kind === "drink") return "tabler-glass-full text-3xl";
+    if (kind === "other") return "tabler-package text-3xl";
+    return "tabler-soup text-3xl";
   };
 
   // Filtered menu items
@@ -421,8 +449,8 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
             }}
           />
 
-          {/* Food / Drink Top Filter Tabs */}
-          <div className="grid grid-cols-3 gap-2">
+          {/* Food / Drink / Other Top Filter Tabs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <Button
               size="small"
               variant={selectedItemType === "all" ? "contained" : "tonal"}
@@ -453,6 +481,16 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
             >
               {isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ({drinkCount})
             </Button>
+            <Button
+              size="small"
+              variant={selectedItemType === "other" ? "contained" : "tonal"}
+              color="secondary"
+              onClick={() => handleSelectItemType("other")}
+              startIcon={<i className="tabler-package text-base" />}
+              sx={{ fontWeight: 600 }}
+            >
+              {isLao ? "ອື່ນໆ" : "Other"} ({otherCount})
+            </Button>
           </div>
 
           {/* Sub-Category Pills */}
@@ -468,6 +506,7 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
               {(() => {
                 if (selectedItemType === "food") return foodCount;
                 if (selectedItemType === "drink") return drinkCount;
+                if (selectedItemType === "other") return otherCount;
                 return menuItems.length;
               })()}
               )
@@ -544,16 +583,10 @@ export const QrOrderView: React.FC<QrOrderViewProps> = ({ qrToken, lang }) => {
                         <CustomAvatar
                           skin="light"
                           variant="rounded"
-                          color={resolveMenuItemType(item) === "drink" ? "info" : "warning"}
+                          color={getPlaceholderAvatarColor(resolveMenuItemType(item))}
                           size={80}
                         >
-                          <i
-                            className={
-                              resolveMenuItemType(item) === "drink"
-                                ? "tabler-glass-full text-3xl"
-                                : "tabler-soup text-3xl"
-                            }
-                          />
+                          <i className={getPlaceholderAvatarIcon(resolveMenuItemType(item))} />
                         </CustomAvatar>
                       )}
                       {qtyInCart > 0 && (

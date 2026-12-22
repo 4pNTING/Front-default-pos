@@ -158,20 +158,48 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
   };
 
   const totalCategoryRevenue =
-    foodDrinkBreakdown.foodRevenue + foodDrinkBreakdown.drinkRevenue;
+    foodDrinkBreakdown.foodRevenue +
+    foodDrinkBreakdown.drinkRevenue +
+    foodDrinkBreakdown.otherRevenue;
   const totalCategoryQty =
-    foodDrinkBreakdown.foodQuantity + foodDrinkBreakdown.drinkQuantity;
+    foodDrinkBreakdown.foodQuantity +
+    foodDrinkBreakdown.drinkQuantity +
+    foodDrinkBreakdown.otherQuantity;
 
   const foodRevenuePercent =
     totalCategoryRevenue > 0
       ? Math.round((foodDrinkBreakdown.foodRevenue / totalCategoryRevenue) * 100)
       : 0;
   const drinkRevenuePercent =
-    totalCategoryRevenue > 0 ? Math.max(0, 100 - foodRevenuePercent) : 0;
+    totalCategoryRevenue > 0
+      ? Math.round((foodDrinkBreakdown.drinkRevenue / totalCategoryRevenue) * 100)
+      : 0;
+  const otherRevenuePercent =
+    totalCategoryRevenue > 0
+      ? Math.max(0, 100 - foodRevenuePercent - drinkRevenuePercent)
+      : 0;
+
+  const getItemTypeChipColor = (
+    itemType?: "food" | "drink" | "other"
+  ): "warning" | "info" | "secondary" => {
+    if (itemType === "drink") return "info";
+    if (itemType === "other") return "secondary";
+    return "warning";
+  };
+
+  const getItemTypeChipLabel = (itemType?: "food" | "drink" | "other"): string => {
+    if (itemType === "drink") {
+      return isLao ? "ເຄື່ອງດື່ມ" : "Drink";
+    }
+    if (itemType === "other") {
+      return isLao ? "ອື່ນໆ" : "Other";
+    }
+    return isLao ? "ອາຫານ" : "Food";
+  };
 
   return (
     <Grid container spacing={6}>
-      {/* Full-Width: Food vs Drink Sales Revenue Breakdown */}
+      {/* Full-Width: Food vs Drink vs Other Sales Revenue Breakdown */}
       <Grid item xs={12}>
         <Card>
           <CardHeader
@@ -182,8 +210,8 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
             }
             title={
               isLao
-                ? "ສະຫຼຸບຍອດຂາຍແຍກຕາມປະເພດ (ອາຫານ vs ເຄື່ອງດື່ມ)"
-                : "Sales Breakdown: Food vs Drinks"
+                ? "ສະຫຼຸບຍອດຂາຍແຍກຕາມປະເພດ (ອາຫານ / ເຄື່ອງດື່ມ / ອື່ນໆ)"
+                : "Sales Breakdown: Food / Drinks / Other"
             }
             subheader={
               isLao
@@ -191,7 +219,7 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                 : `Total paid items: ${totalCategoryQty.toLocaleString()} • ${totalCategoryRevenue.toLocaleString()} ₭`
             }
             action={
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <CustomChip
                   round="true"
                   size="small"
@@ -208,14 +236,22 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                   icon={<i className="tabler-glass-full text-xs" />}
                   label={`${isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ${drinkRevenuePercent}%`}
                 />
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="secondary"
+                  icon={<i className="tabler-package text-xs" />}
+                  label={`${isLao ? "ອື່ນໆ" : "Other"} ${otherRevenuePercent}%`}
+                />
               </div>
             }
           />
           <CardContent className="flex flex-col gap-5 pt-0">
             <Grid container spacing={4}>
               {/* Food Box */}
-              <Grid item xs={12} md={6}>
-                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3">
+              <Grid item xs={12} md={4}>
+                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3 h-full">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <CustomAvatar skin="light" variant="rounded" color="warning" size={44}>
@@ -232,11 +268,11 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                       </div>
                     </div>
                     <div className="text-right">
-                      <Typography variant="h5" className="font-extrabold" color="warning.main">
+                      <Typography variant="h6" className="font-extrabold" color="warning.main">
                         {foodDrinkBreakdown.foodRevenue.toLocaleString()} ₭
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {foodRevenuePercent}% {isLao ? "ຂອງຍອດຂາຍລວມ" : "of item revenue"}
+                        {foodRevenuePercent}% {isLao ? "ຂອງຍອດລວມ" : "of total"}
                       </Typography>
                     </div>
                   </div>
@@ -250,8 +286,8 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
               </Grid>
 
               {/* Drink Box */}
-              <Grid item xs={12} md={6}>
-                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3">
+              <Grid item xs={12} md={4}>
+                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3 h-full">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
                       <CustomAvatar skin="light" variant="rounded" color="info" size={44}>
@@ -268,11 +304,11 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                       </div>
                     </div>
                     <div className="text-right">
-                      <Typography variant="h5" className="font-extrabold" color="info.main">
+                      <Typography variant="h6" className="font-extrabold" color="info.main">
                         {foodDrinkBreakdown.drinkRevenue.toLocaleString()} ₭
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {drinkRevenuePercent}% {isLao ? "ຂອງຍອດຂາຍລວມ" : "of item revenue"}
+                        {drinkRevenuePercent}% {isLao ? "ຂອງຍອດລວມ" : "of total"}
                       </Typography>
                     </div>
                   </div>
@@ -280,6 +316,42 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                     variant="determinate"
                     color="info"
                     value={drinkRevenuePercent}
+                    sx={{ height: 8, borderRadius: 4 }}
+                  />
+                </div>
+              </Grid>
+
+              {/* Other Box */}
+              <Grid item xs={12} md={4}>
+                <div className="p-4 rounded-xl border border-divider bg-backgroundDefault/50 flex flex-col gap-3 h-full">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <CustomAvatar skin="light" variant="rounded" color="secondary" size={44}>
+                        <i className="tabler-package text-[22px]" />
+                      </CustomAvatar>
+                      <div>
+                        <Typography variant="subtitle1" className="font-bold">
+                          {isLao ? "ອື່ນໆ (Other)" : "Other Items"}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {foodDrinkBreakdown.otherQuantity.toLocaleString()}{" "}
+                          {isLao ? "ລາຍການທີ່ຂາຍແລ້ວ" : "items sold"}
+                        </Typography>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <Typography variant="h6" className="font-extrabold" color="text.primary">
+                        {foodDrinkBreakdown.otherRevenue.toLocaleString()} ₭
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {otherRevenuePercent}% {isLao ? "ຂອງຍອດລວມ" : "of total"}
+                      </Typography>
+                    </div>
+                  </div>
+                  <LinearProgress
+                    variant="determinate"
+                    color="secondary"
+                    value={otherRevenuePercent}
                     sx={{ height: 8, borderRadius: 4 }}
                   />
                 </div>
@@ -339,13 +411,8 @@ export const ReportBreakdownCardsComponent: React.FC<ReportBreakdownCardsProps> 
                             round="true"
                             size="small"
                             variant="tonal"
-                            color={item.itemType === "drink" ? "info" : "warning"}
-                            label={(() => {
-                              if (item.itemType === "drink") {
-                                return isLao ? "ເຄື່ອງດື່ມ" : "Drink";
-                              }
-                              return isLao ? "ອາຫານ" : "Food";
-                            })()}
+                            color={getItemTypeChipColor(item.itemType)}
+                            label={getItemTypeChipLabel(item.itemType)}
                             sx={{ height: 18, fontSize: "10px" }}
                           />
                         )}

@@ -62,39 +62,51 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   } = usePOSStore();
 
   const [selectedOptionItem, setSelectedOptionItem] = useState<any | null>(null);
-  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink">("all");
+  const [selectedItemType, setSelectedItemType] = useState<"all" | "food" | "drink" | "other">("all");
+
+  const normalizeKind = (raw?: string): "food" | "drink" | "other" => {
+    if (raw === "drink") return "drink";
+    if (raw === "other") return "other";
+    return "food";
+  };
 
   const categoryTypeMap = useMemo(() => {
-    const map = new Map<string, "food" | "drink">();
+    const map = new Map<string, "food" | "drink" | "other">();
     for (const cat of categories) {
-      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+      map.set(cat._id, normalizeKind(cat.type));
     }
     return map;
   }, [categories]);
 
-  const { foodCount, drinkCount } = useMemo(() => {
+  const { foodCount, drinkCount, otherCount } = useMemo(() => {
     let food = 0;
     let drink = 0;
+    let other = 0;
     for (const item of menuItems) {
-      const catType = item?.categoryType === "drink" || categoryTypeMap.get(item.categoryId) === "drink";
-      if (catType) {
+      let itemKind: "food" | "drink" | "other" = "food";
+      if (item?.categoryType) {
+        itemKind = normalizeKind(item.categoryType);
+      } else if (item?.categoryId && categoryTypeMap.has(item.categoryId)) {
+        itemKind = categoryTypeMap.get(item.categoryId) || "food";
+      }
+
+      if (itemKind === "drink") {
         drink += 1;
+      } else if (itemKind === "other") {
+        other += 1;
       } else {
         food += 1;
       }
     }
-    return { foodCount: food, drinkCount: drink };
+    return { foodCount: food, drinkCount: drink, otherCount: other };
   }, [menuItems, categoryTypeMap]);
 
   const visibleCategories = useMemo(() => {
     if (selectedItemType === "all") return categories;
-    return categories.filter((cat) => {
-      const catType = cat.type === "drink" ? "drink" : "food";
-      return catType === selectedItemType;
-    });
+    return categories.filter((cat) => normalizeKind(cat.type) === selectedItemType);
   }, [categories, selectedItemType]);
 
-  const handleSelectItemType = (nextType: "all" | "food" | "drink") => {
+  const handleSelectItemType = (nextType: "all" | "food" | "drink" | "other") => {
     setSelectedItemType(nextType);
     setSelectedCategoryId(IEntityStatus.all);
   };
@@ -154,14 +166,16 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
     return found ? found.name : "";
   };
 
-  // Filter items by food/drink type, category, and search keyword, then sort
+  // Filter items by food/drink/other type, category, and search keyword, then sort
   const filteredItems = useMemo(() => {
     const list = menuItems.filter((item) => {
       if (selectedItemType !== "all") {
-        const itemKind =
-          item?.categoryType === "drink" || categoryTypeMap.get(item.categoryId) === "drink"
-            ? "drink"
-            : "food";
+        let itemKind: "food" | "drink" | "other" = "food";
+        if (item?.categoryType) {
+          itemKind = normalizeKind(item.categoryType);
+        } else if (item?.categoryId && categoryTypeMap.has(item.categoryId)) {
+          itemKind = categoryTypeMap.get(item.categoryId) || "food";
+        }
         if (itemKind !== selectedItemType) return false;
       }
       const matchesCategory =
@@ -211,7 +225,14 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
   const getVisibleAllCount = () => {
     if (selectedItemType === "food") return foodCount;
     if (selectedItemType === "drink") return drinkCount;
+    if (selectedItemType === "other") return otherCount;
     return menuItems.length;
+  };
+
+  const getCategoryPillIcon = (rawType?: string): string => {
+    if (rawType === "drink") return "tabler-glass-full text-[13px]";
+    if (rawType === "other") return "tabler-package text-[13px]";
+    return "tabler-tools-kitchen-2 text-[13px]";
   };
 
   const getSortTitle = () => {
@@ -263,6 +284,16 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
             sx={{ borderRadius: "999px", px: 2, fontWeight: 600 }}
           >
             {isLao ? "ເຄື່ອງດື່ມ" : "Drinks"} ({drinkCount})
+          </Button>
+          <Button
+            size="small"
+            variant={selectedItemType === "other" ? "contained" : "tonal"}
+            color={selectedItemType === "other" ? "secondary" : "secondary"}
+            onClick={() => handleSelectItemType("other")}
+            startIcon={<i className="tabler-package text-base" />}
+            sx={{ borderRadius: "999px", px: 2, fontWeight: 600 }}
+          >
+            {isLao ? "ອື່ນໆ" : "Other"} ({otherCount})
           </Button>
         </div>
 
@@ -337,13 +368,7 @@ const MenuComponent: React.FC<{ props: POSListProps }> = ({ props }) => {
                   : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#2F57AB]"
               }`}
             >
-              <i
-                className={
-                  cat.type === "drink"
-                    ? "tabler-glass-full text-[13px]"
-                    : "tabler-tools-kitchen-2 text-[13px]"
-                }
-              />
+              <i className={getCategoryPillIcon(cat.type)} />
               <span>
                 {cat.name} ({countInCat})
               </span>

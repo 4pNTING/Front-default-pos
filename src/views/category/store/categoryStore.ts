@@ -183,7 +183,7 @@ export const useCategoryStore = create<IState>((set, get) => ({
         variables.input.isActive = isActive;
       }
 
-      if (selectedType === "food" || selectedType === "drink") {
+      if (selectedType === "food" || selectedType === "drink" || selectedType === "other") {
         variables.input.type = selectedType;
       }
 

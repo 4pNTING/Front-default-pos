@@ -66,7 +66,12 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
 
   const visibleCategories = categories.filter((c) => {
     if (stationTypeFilter === "all") return true;
-    const catType = c.type === "drink" ? "drink" : "food";
+    let catType: "food" | "drink" | "other" = "food";
+    if (c.type === "drink") {
+      catType = "drink";
+    } else if (c.type === "other") {
+      catType = "other";
+    }
     return catType === stationTypeFilter;
   });
 
@@ -106,19 +111,25 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
       if (isLao) return "ຈໍສະແດງຜົນຄົວອາຫານ (Kitchen KDS)";
       return "จอแสดงผลครัวอาหาร (Kitchen KDS)";
     }
+    if (stationTypeFilter === "other") {
+      if (isLao) return "ຈໍສະແດງຜົນລາຍການອື່ນໆ (Other KDS)";
+      return "จอแสดงผลรายการอื่นๆ (Other KDS)";
+    }
     if (isLao) {
       return "ລະບົບຈໍສະແດງຜົນໃນຄົວ (KDS)";
     }
     return "ระบบจอแสดงผลในครัว (KDS)";
   };
 
-  const getHeaderAvatarColor = (): "warning" | "info" => {
+  const getHeaderAvatarColor = (): "warning" | "info" | "secondary" => {
     if (stationTypeFilter === "drink") return "info";
+    if (stationTypeFilter === "other") return "secondary";
     return "warning";
   };
 
   const getHeaderAvatarIcon = (): string => {
     if (stationTypeFilter === "drink") return "tabler-glass-full text-[26px]";
+    if (stationTypeFilter === "other") return "tabler-package text-[26px]";
     return "tabler-tools-kitchen-2 text-[26px]";
   };
 
@@ -401,6 +412,15 @@ export const KdsHeaderComponent: React.FC<KdsHeaderProps> = ({
               startIcon={<i className="tabler-glass-full text-base" />}
             >
               {isLao ? "ບາເຄື່ອງດື່ມ (Bar)" : "บาร์เครื่องดื่ม (Bar)"}
+            </Button>
+            <Button
+              size="small"
+              variant={stationTypeFilter === "other" ? "contained" : "tonal"}
+              color="secondary"
+              onClick={() => setStationTypeFilter("other")}
+              startIcon={<i className="tabler-package text-base" />}
+            >
+              {isLao ? "ອື່ນໆ (Other)" : "อื่นๆ (Other)"}
             </Button>
           </div>
         </div>

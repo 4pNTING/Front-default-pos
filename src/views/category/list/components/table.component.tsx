@@ -158,24 +158,30 @@ const TableComponent = ({
           </div>
         ),
         cell: ({ row }) => {
-          const isDrink = row.original.type === "drink";
+          const itemType = row.original.type;
+          let chipColor: "warning" | "info" | "secondary" = "warning";
+          let chipIcon = "tabler-tools-kitchen-2 text-[15px]";
+          let chipLabel = "ອາຫານ (Food)";
+
+          if (itemType === "drink") {
+            chipColor = "info";
+            chipIcon = "tabler-glass-full text-[15px]";
+            chipLabel = "ເຄື່ອງດື່ມ (Drink)";
+          } else if (itemType === "other") {
+            chipColor = "secondary";
+            chipIcon = "tabler-package text-[15px]";
+            chipLabel = "ອື່ນໆ (Other)";
+          }
+
           return (
             <div className="flex justify-center">
               <CustomChip
                 size="small"
                 round="true"
                 variant="tonal"
-                icon={
-                  <i
-                    className={
-                      isDrink
-                        ? "tabler-glass-full text-[15px]"
-                        : "tabler-tools-kitchen-2 text-[15px]"
-                    }
-                  />
-                }
-                label={isDrink ? "ເຄື່ອງດື່ມ (Drink)" : "ອາຫານ (Food)"}
-                color={isDrink ? "info" : "warning"}
+                icon={<i className={chipIcon} />}
+                label={chipLabel}
+                color={chipColor}
                 sx={{ fontWeight: 600 }}
               />
             </div>

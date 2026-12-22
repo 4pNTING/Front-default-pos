@@ -163,6 +163,15 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
           totalPrice: 120000,
           note: "ຫວານໜ້ອຍ",
         },
+        {
+          _id: "item_7",
+          menuItemId: "m7",
+          menuItemName: "ນ້ຳກ້ອນ (1 ຖັງ)",
+          itemType: "other",
+          quantity: 1,
+          unitPrice: 15000,
+          totalPrice: 15000,
+        },
       ],
     },
   ]);
@@ -318,14 +327,20 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
   }, [showDemo, demoOrdersList, rawOrders]);
 
   const categoryTypeMap = useMemo(() => {
-    const map = new Map<string, "food" | "drink">();
+    const map = new Map<string, "food" | "drink" | "other">();
     for (const cat of rawCategories) {
-      map.set(cat._id, cat.type === "drink" ? "drink" : "food");
+      if (cat.type === "drink") {
+        map.set(cat._id, "drink");
+      } else if (cat.type === "other") {
+        map.set(cat._id, "other");
+      } else {
+        map.set(cat._id, "food");
+      }
     }
     return map;
   }, [rawCategories]);
 
-  // Station-filtered base orders (Kitchen/Bar type + Category station)
+  // Station-filtered base orders (Kitchen/Bar/Other type + Category station)
   const stationOrders = useMemo(() => {
     if (stationTypeFilter === "all" && stationFilter === "all") {
       return activeSourceOrders;
@@ -334,13 +349,15 @@ export const KdsList: React.FC<{ props: KdsProps }> = ({ props }) => {
       const items = order.items || [];
       return items.some((item: any) => {
         if (stationTypeFilter !== "all") {
-          let resolvedType: "food" | "drink" = "food";
+          let resolvedType: "food" | "drink" | "other" = "food";
           if (item.itemType === "drink") {
             resolvedType = "drink";
+          } else if (item.itemType === "other") {
+            resolvedType = "other";
           } else if (item.itemType === "food") {
             resolvedType = "food";
-          } else if (item.categoryId && categoryTypeMap.get(item.categoryId) === "drink") {
-            resolvedType = "drink";
+          } else if (item.categoryId && categoryTypeMap.has(item.categoryId)) {
+            resolvedType = categoryTypeMap.get(item.categoryId) || "food";
           }
           if (resolvedType !== stationTypeFilter) {
             return false;

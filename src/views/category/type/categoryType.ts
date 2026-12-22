@@ -1,6 +1,6 @@
 import { getDictionary } from "@/utils/getDictionary";
 
-export type CategoryItemType = "food" | "drink";
+export type CategoryItemType = "food" | "drink" | "other";
 
 export type CategoryListProps = {
   dictionary: Awaited<ReturnType<typeof getDictionary>>;
