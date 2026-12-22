@@ -2,9 +2,19 @@
 
 import React, { useEffect, useCallback, useRef } from "react";
 import { useLazyQuery } from "@apollo/client";
+
+// MUI Imports
+import Grid from "@mui/material/Grid";
+
+// Vuexy Components
+import HorizontalWithSubtitle from "@/components/card-statistics/HorizontalWithSubtitle";
+
+// Store, Queries & Types
 import { useInventoryStore } from "../store/inventoryStore";
 import { InventoryListProps } from "../type/inventoryType";
 import { LOAD_INVENTORY, LOAD_LOW_STOCK_ALERT } from "@/gql/queries/inventory";
+
+// Sub-components
 import HeaderComponent from "./components/header.component";
 import TableComponent from "./components/table.component";
 import InventoryModalComponent from "./components/inventoryModal.component";
@@ -14,7 +24,7 @@ import LowStockBannerComponent from "./components/lowStockBanner.component";
 
 export const InventoryList: React.FC<{ props: InventoryListProps }> = ({ props }) => {
   const { lang } = props;
-  const isLao = lang === "la";
+  const isLao = lang.startsWith("la");
 
   const {
     inventoryList,
@@ -35,18 +45,15 @@ export const InventoryList: React.FC<{ props: InventoryListProps }> = ({ props }
 
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Refresh handler
-  const handleRefresh = useCallback(() => {
+  const loadAllData = useCallback(() => {
     loadInventoryAPI({ query: loadInventoryCall });
     loadLowStockAlertAPI({ query: loadLowStockCall });
   }, [loadInventoryAPI, loadLowStockAlertAPI, loadInventoryCall, loadLowStockCall]);
 
-  // Initial load
   useEffect(() => {
-    handleRefresh();
-  }, [handleRefresh, selectedCategory]);
+    loadAllData();
+  }, [loadAllData, selectedCategory]);
 
-  // Search debounce
   useEffect(() => {
     if (debounceTimerRef.current) {
       clearTimeout(debounceTimerRef.current);
@@ -62,96 +69,117 @@ export const InventoryList: React.FC<{ props: InventoryListProps }> = ({ props }
     };
   }, [searchKeyword, loadInventoryAPI, loadInventoryCall]);
 
-  // KPI Calculations
   const totalStockValue = inventoryList.reduce((sum, item) => {
     const qty = Number(item.currentStock) || 0;
     const cost = Number(item.costPerUnit) || 0;
-    return sum + (qty * cost);
+    return sum + qty * cost;
   }, 0);
 
   const outOfStockCount = inventoryList.filter(
     (item) => Number(item.currentStock || 0) <= 0
   ).length;
 
+  const getLowStockTrend = (): string => {
+    if (lowStockItems.length > 0) return "negative";
+    return "positive";
+  };
+
+  const getOutOfStockTrend = (): string => {
+    if (outOfStockCount > 0) return "negative";
+    return "positive";
+  };
+
+  const getLowStockBadge = (): string => {
+    if (lowStockItems.length > 0) {
+      return isLao ? "ຕ້ອງເຕີມ" : "ต้องเติม";
+    }
+    return isLao ? "ປົກກະຕິ" : "ปกติ";
+  };
+
+  const getOutOfStockBadge = (): string => {
+    if (outOfStockCount > 0) {
+      return isLao ? "ໝົດສາງ" : "หมดคลัง";
+    }
+    return isLao ? "ຄົບຖ້ວນ" : "ครบถ้วน";
+  };
+
   return (
-    <div className="space-y-4">
-      {/* 4 KPI Summary Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        {/* Total Items */}
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-              {isLao ? "ລາຍການວັດຖຸດິບທັງໝົດ" : "รายการสินค้าในคลัง"}
-            </span>
-            <div className="text-xl font-black text-gray-900 dark:text-white mt-0.5">
-              {total} <span className="text-xs font-normal text-gray-400">{isLao ? "ລາຍການ" : "รายการ"}</span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl shrink-0">
-            <i className="tabler-packages" />
-          </div>
-        </div>
+    <Grid container spacing={6}>
+      {/* 1. Vuexy Header Card with Breadcrumbs, Search & Category Pill Tabs */}
+      <Grid item xs={12}>
+        <HeaderComponent props={props} totalCount={total} />
+      </Grid>
 
-        {/* Total Stock Value */}
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-              {isLao ? "ມູນຄ່າສາງລວມ" : "มูลค่าสต็อกรวม"}
-            </span>
-            <div className="text-xl font-black text-blue-600 dark:text-blue-400 mt-0.5 font-mono">
-              {totalStockValue.toLocaleString()} <span className="text-xs font-normal">₭</span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-xl shrink-0">
-            <i className="tabler-coins" />
-          </div>
-        </div>
+      {/* 2. Vuexy KPI Summary Row */}
+      <Grid item xs={12}>
+        <Grid container spacing={6}>
+          <Grid item xs={12} sm={6} lg={3}>
+            <HorizontalWithSubtitle
+              title={isLao ? "ລາຍການວັດຖຸດິບທັງໝົດ" : "รายการสินค้าในคลัง"}
+              stats={`${total.toLocaleString()}`}
+              avatarIcon="tabler-packages"
+              avatarColor="primary"
+              trend="positive"
+              trendNumber={isLao ? "ລາຍການ" : "รายการ"}
+              subtitle={isLao ? "ວັດຖຸດິບທີ່ເປີດໃຊ້ງານໃນສາງ" : "วัตถุดิบที่เปิดใช้งานทั้งหมด"}
+            />
+          </Grid>
 
-        {/* Low Stock Alerts */}
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-              {isLao ? "ສະຕັອກໃກ້ໝົດ" : "สต็อกใกล้หมด"}
-            </span>
-            <div className="text-xl font-black text-amber-600 dark:text-amber-400 mt-0.5 font-mono">
-              {lowStockItems.length} <span className="text-xs font-normal text-gray-400">{isLao ? "ລາຍການ" : "รายการ"}</span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 flex items-center justify-center text-xl shrink-0">
-            <i className="tabler-alert-triangle" />
-          </div>
-        </div>
+          <Grid item xs={12} sm={6} lg={3}>
+            <HorizontalWithSubtitle
+              title={isLao ? "ມູນຄ່າສາງລວມ" : "มูลค่าสต็อกรวม"}
+              stats={`${totalStockValue.toLocaleString()} ₭`}
+              avatarIcon="tabler-coins"
+              avatarColor="success"
+              trend="positive"
+              trendNumber="LAK"
+              subtitle={isLao ? "ຄຳນວນຈາກຍອດຄົງເຫຼືອ × ຕົ້ນທຶນ" : "คำนวณจากยอดคงเหลือ × ต้นทุน"}
+            />
+          </Grid>
 
-        {/* Out of Stock */}
-        <div className="p-4 bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xs flex items-center justify-between">
-          <div>
-            <span className="text-[11px] text-gray-500 uppercase font-bold tracking-wider block">
-              {isLao ? "ສິນຄ້າໝົດແລ້ວ" : "สินค้าหมดสต็อก"}
-            </span>
-            <div className="text-xl font-black text-rose-600 dark:text-rose-400 mt-0.5 font-mono">
-              {outOfStockCount} <span className="text-xs font-normal text-gray-400">{isLao ? "ລາຍການ" : "รายการ"}</span>
-            </div>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center text-xl shrink-0">
-            <i className="tabler-circle-x" />
-          </div>
-        </div>
-      </div>
+          <Grid item xs={12} sm={6} lg={3}>
+            <HorizontalWithSubtitle
+              title={isLao ? "ສະຕັອກໃກ້ໝົດ" : "สต็อกใกล้หมด"}
+              stats={`${lowStockItems.length}`}
+              avatarIcon="tabler-alert-triangle"
+              avatarColor="warning"
+              trend={getLowStockTrend()}
+              trendNumber={getLowStockBadge()}
+              subtitle={isLao ? "ລາຍການທີ່ຕ່ຳກວ່າຈຸດແຈ້ງເຕືອນ" : "รายการที่ต่ำกว่าจุดแจ้งเตือน"}
+            />
+          </Grid>
 
-      {/* Critical Stock Alert Banner */}
-      <LowStockBannerComponent props={props} />
+          <Grid item xs={12} sm={6} lg={3}>
+            <HorizontalWithSubtitle
+              title={isLao ? "ສິນຄ້າໝົດແລ້ວ" : "สินค้าหมดสต็อก"}
+              stats={`${outOfStockCount}`}
+              avatarIcon="tabler-circle-x"
+              avatarColor="error"
+              trend={getOutOfStockTrend()}
+              trendNumber={getOutOfStockBadge()}
+              subtitle={isLao ? "ລາຍການທີ່ຍອດຄົງເຫຼືອເປັນ 0" : "รายการที่ยอดคงเหลือเป็น 0"}
+            />
+          </Grid>
+        </Grid>
+      </Grid>
 
-      {/* Header Bar with Search & Filters */}
-      <HeaderComponent props={props} onRefresh={handleRefresh} />
+      {/* 3. Low Stock Warning Banner */}
+      {lowStockItems.length > 0 && (
+        <Grid item xs={12}>
+          <LowStockBannerComponent props={props} />
+        </Grid>
+      )}
 
-      {/* Main Table */}
-      <TableComponent props={props} />
+      {/* 4. Main Inventory Table Card */}
+      <Grid item xs={12}>
+        <TableComponent props={props} />
+      </Grid>
 
-      {/* Modals */}
+      {/* Vuexy Dialog Modals */}
       <InventoryModalComponent props={props} />
       <AdjustStockModalComponent props={props} />
       <StockHistoryModalComponent props={props} />
-    </div>
+    </Grid>
   );
 };
 

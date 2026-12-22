@@ -2,16 +2,35 @@
 
 import React from "react";
 import Swal from "sweetalert2";
+
+// MUI Imports
+import Card from "@mui/material/Card";
+import CardHeader from "@mui/material/CardHeader";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import Tooltip from "@mui/material/Tooltip";
+import CircularProgress from "@mui/material/CircularProgress";
+import LinearProgress from "@mui/material/LinearProgress";
+
+// Vuexy Components & Styles
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+import CustomIconButton from "@core/components/mui/IconButton";
+import tableStyles from "@core/styles/table.module.css";
+
+// Store & Types
 import { useInventoryStore, useInventoryMutations } from "../../store/inventoryStore";
 import { InventoryListProps, InventoryItemType } from "../../type/inventoryType";
 
 export const TableComponent: React.FC<{ props: InventoryListProps }> = ({ props }) => {
   const { lang } = props;
-  const isLao = lang === "la";
+  const isLao = lang.startsWith("la");
 
   const {
     inventoryList,
     loading,
+    setCreateModalOpen,
     setEditModalOpen,
     setAdjustModalOpen,
     setHistoryModalOpen,
@@ -20,7 +39,54 @@ export const TableComponent: React.FC<{ props: InventoryListProps }> = ({ props 
 
   const { deleteInventoryItemMutation } = useInventoryMutations();
 
-  // Delete Item confirmation
+  const getCategoryLabel = (category?: string): string => {
+    const map: Record<string, { la: string; th: string }> = {
+      meat: { la: "ຊີ້ນສັດ", th: "เนื้อสัตว์" },
+      seafood: { la: "ອາຫານທະເລ", th: "อาหารทะเล" },
+      vegetable: { la: "ຜັກ & ໝາກໄມ້", th: "ผัก & ผลไม้" },
+      seasoning: { la: "ເຄື່ອງປຸງ & ຊອດ", th: "เครื่องปรุง & ซอส" },
+      beverage: { la: "ເຄື່ອງດື່ມ", th: "เครื่องดื่ม" },
+      dry_food: { la: "ອາຫານແຫ້ງ", th: "อาหารแห้ง" },
+      packaging: { la: "ກ່ອງ & ຖົງ", th: "บรรจุภัณฑ์" },
+    };
+    if (category && map[category]) {
+      return isLao ? map[category].la : map[category].th;
+    }
+    return category || (isLao ? "ທົ່ວໄປ" : "ทั่วไป");
+  };
+
+  const getStockStatusInfo = (
+    currentStock: number,
+    minAlert: number
+  ): {
+    color: "success" | "warning" | "error";
+    label: string;
+    progressValue: number;
+  } => {
+    if (currentStock <= 0) {
+      return {
+        color: "error",
+        label: isLao ? "ໝົດແລ້ວ" : "สินค้าหมด",
+        progressValue: 0,
+      };
+    }
+    if (currentStock <= minAlert) {
+      const ratio = minAlert > 0 ? Math.min(100, Math.round((currentStock / (minAlert * 2)) * 100)) : 25;
+      return {
+        color: "warning",
+        label: isLao ? "ໃກ້ໝົດ" : "ใกล้หมด",
+        progressValue: Math.max(10, ratio),
+      };
+    }
+    const targetMax = Math.max(minAlert * 3, currentStock, 1);
+    const ratio = Math.min(100, Math.round((currentStock / targetMax) * 100));
+    return {
+      color: "success",
+      label: isLao ? "ພຽງພໍ" : "ปกติ",
+      progressValue: Math.max(35, ratio),
+    };
+  };
+
   const handleDelete = async (item: InventoryItemType) => {
     let confirmTitle = "ยืนยันการลบ?";
     let confirmText = `คุณต้องการลบ "${item.name}" ออกจากคลังใช่หรือไม่?`;
@@ -55,168 +121,215 @@ export const TableComponent: React.FC<{ props: InventoryListProps }> = ({ props 
 
   if (loading && inventoryList.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-12 border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-gray-400">
-        <i className="tabler-loader animate-spin text-4xl mb-3 text-blue-500" />
-        <p className="text-xs font-semibold">
-          {isLao ? "ກຳລັງໂຫຼດຂໍ້ມູນສາງ..." : "กำลังโหลดข้อมูลคลังสินค้า..."}
-        </p>
-      </div>
+      <Card>
+        <CardContent className="py-16 flex flex-col items-center justify-center gap-3">
+          <CircularProgress size={40} color="primary" />
+          <Typography variant="body2" color="text.secondary">
+            {isLao ? "ກຳລັງໂຫຼດຂໍ້ມູນສາງ..." : "กำลังโหลดข้อมูลคลังสินค้า..."}
+          </Typography>
+        </CardContent>
+      </Card>
     );
   }
 
   if (inventoryList.length === 0) {
     return (
-      <div className="bg-white dark:bg-gray-800 rounded-2xl p-16 border border-gray-200 dark:border-gray-700 flex flex-col items-center justify-center text-gray-400 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-gray-100 dark:bg-gray-700/50 flex items-center justify-center text-3xl mb-3 text-gray-400">
-          <i className="tabler-box-off" />
-        </div>
-        <h4 className="font-bold text-gray-700 dark:text-gray-200 text-sm mb-1">
-          {isLao ? "ບໍ່ພົບຂໍ້ມູນວັດຖຸດິບໃນສາງ" : "ไม่พบรายการสินค้า/วัตถุดิบในคลัง"}
-        </h4>
-        <p className="text-xs text-gray-400 max-w-sm mb-4">
-          {isLao
-            ? "ກົດປຸ່ມ 'ເພີ່ມວັດຖຸດິບໃໝ່' ເພື່ອເລີ່ມຕົ້ນບັນທຶກສະຕັອກສິນຄ້າ ຫຼື ປ່ຽນຄຳຄົ້ນຫາ"
-            : "กดปุ่ม 'เพิ่มวัตถุดิบใหม่' เพื่อเริ่มบันทึกสต็อก หรือลองเปลี่ยนคำค้นหา"}
-        </p>
-      </div>
+      <Card>
+        <CardContent className="py-16 flex flex-col items-center justify-center text-center gap-3">
+          <CustomAvatar skin="light" variant="rounded" color="secondary" size={60}>
+            <i className="tabler-box-off text-[30px]" />
+          </CustomAvatar>
+          <Typography variant="h6" className="font-bold">
+            {isLao ? "ບໍ່ພົບຂໍ້ມູນວັດຖຸດິບໃນສາງ" : "ไม่พบรายการสินค้า/วัตถุดิบในคลัง"}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 420 }}>
+            {isLao
+              ? "ກົດປຸ່ມ 'ເພີ່ມວັດຖຸດິບໃໝ່' ເພື່ອເລີ່ມຕົ້ນບັນທຶກສະຕັອກສິນຄ້າ ຫຼື ປ່ຽນຄຳຄົ້ນຫາ"
+              : "กดปุ่ม 'เพิ่มวัตถุดิบใหม่' เพื่อเริ่มบันทึกสต็อก หรือลองเปลี่ยนคำค้นหา"}
+          </Typography>
+          <Button
+            variant="contained"
+            color="primary"
+            size="small"
+            startIcon={<i className="tabler-plus" />}
+            onClick={() => setCreateModalOpen(true)}
+            sx={{ mt: 1 }}
+          >
+            {isLao ? "ເພີ່ມວັດຖຸດິບໃໝ່" : "เพิ่มวัตถุดิบใหม่"}
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 overflow-hidden shadow-xs">
+    <Card>
+      <CardHeader
+        avatar={
+          <CustomAvatar skin="light" variant="rounded" color="primary" size={36}>
+            <i className="tabler-packages text-[20px]" />
+          </CustomAvatar>
+        }
+        title={isLao ? "ລາຍການວັດຖຸດິບໃນສາງ (Stock List)" : "รายการวัตถุดิบในคลัง (Stock List)"}
+        subheader={
+          isLao
+            ? `ສະແດງທັງໝົດ ${inventoryList.length.toLocaleString()} ລາຍການ`
+            : `แสดงทั้งหมด ${inventoryList.length.toLocaleString()} รายการ`
+        }
+      />
+
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-xs border-collapse">
+        <table className={tableStyles.table}>
           <thead>
-            <tr className="bg-gray-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-bold uppercase text-[11px] tracking-wider">
-              <th className="py-3 px-4">{isLao ? "ລາຍການວັດຖຸດິບ" : "รายการสินค้า/วัตถุดิบ"}</th>
-              <th className="py-3 px-3">SKU</th>
-              <th className="py-3 px-3">{isLao ? "ໝວດໝູ່" : "หมวดหมู่"}</th>
-              <th className="py-3 px-4">{isLao ? "ຍອດຄົງເຫຼືອ" : "จำนวนคงเหลือ"}</th>
-              <th className="py-3 px-3">{isLao ? "ໜ່ວຍນັບ" : "หน่วยนับ"}</th>
-              <th className="py-3 px-4 text-right">{isLao ? "ຕົ້ນທຶນ/ໜ່ວຍ" : "ต้นทุน/หน่วย"}</th>
-              <th className="py-3 px-4 text-right">{isLao ? "ມູນຄ່າລວມ" : "มูลค่ารวม"}</th>
-              <th className="py-3 px-4 text-center">{isLao ? "ຈັດການ" : "การจัดการ"}</th>
+            <tr>
+              <th>{isLao ? "ລາຍການວັດຖຸດິບ" : "รายการสินค้า/วัตถุดิบ"}</th>
+              <th>SKU</th>
+              <th>{isLao ? "ໝວດໝູ່" : "หมวดหมู่"}</th>
+              <th>{isLao ? "ຍອດຄົງເຫຼືອ" : "จำนวนคงเหลือ"}</th>
+              <th>{isLao ? "ໜ່ວຍນັບ" : "หน่วยนับ"}</th>
+              <th className="text-right">{isLao ? "ຕົ້ນທຶນ/ໜ່ວຍ" : "ต้นทุน/หน่วย"}</th>
+              <th className="text-right">{isLao ? "ມູນຄ່າລວມ" : "มูลค่ารวม"}</th>
+              <th className="text-center">{isLao ? "ຈັດການ" : "การจัดการ"}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60 font-medium">
+          <tbody>
             {inventoryList.map((item) => {
               const currentStock = Number(item.currentStock) || 0;
               const minAlert = Number(item.minStockAlert) || 0;
               const cost = Number(item.costPerUnit) || 0;
               const totalValue = currentStock * cost;
-
-              // Calculate stock status badge without nested ternary
-              let stockBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800";
-              let stockStatusText = isLao ? "ພຽງພໍ (In Stock)" : "ปกติ";
-
-              if (currentStock <= 0) {
-                stockBadgeClass = "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800";
-                stockStatusText = isLao ? "ໝົດແລ້ວ (Out of Stock)" : "สินค้าหมด";
-              } else if (currentStock <= minAlert) {
-                stockBadgeClass = "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
-                stockStatusText = isLao ? "ໃກ້ໝົດ (Low Stock)" : "ใกล้หมด";
-              }
+              const statusInfo = getStockStatusInfo(currentStock, minAlert);
 
               return (
-                <tr
-                  key={item._id}
-                  className="hover:bg-gray-50/80 dark:hover:bg-gray-700/40 transition-colors"
-                >
-                  {/* Name */}
-                  <td className="py-3.5 px-4">
-                    <div className="font-bold text-gray-900 dark:text-white text-sm">
-                      {item.name}
+                <tr key={item._id}>
+                  {/* Item Name & Min Alert */}
+                  <td>
+                    <div className="flex flex-col">
+                      <Typography variant="body2" className="font-semibold" color="text.primary">
+                        {item.name}
+                      </Typography>
+                      {minAlert > 0 && (
+                        <Typography variant="caption" color="text.secondary">
+                          Min: {minAlert.toLocaleString()} {item.unit}
+                        </Typography>
+                      )}
                     </div>
-                    {item.minStockAlert > 0 && (
-                      <span className="text-[10px] text-gray-400">
-                        Min: {item.minStockAlert} {item.unit}
-                      </span>
-                    )}
                   </td>
 
                   {/* SKU */}
-                  <td className="py-3.5 px-3 font-mono text-gray-500 text-[11px]">
-                    {item.sku || "-"}
+                  <td>
+                    <Typography variant="body2" color="text.secondary" className="font-mono">
+                      {item.sku || "-"}
+                    </Typography>
                   </td>
 
                   {/* Category */}
-                  <td className="py-3.5 px-3">
-                    <span className="px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 text-[11px] font-medium capitalize">
-                      {item.category || "General"}
-                    </span>
+                  <td>
+                    <CustomChip
+                      size="small"
+                      round="true"
+                      variant="tonal"
+                      color="secondary"
+                      label={getCategoryLabel(item.category)}
+                    />
                   </td>
 
-                  {/* Stock Level & Status Badge */}
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold text-sm text-gray-900 dark:text-white">
-                        {currentStock.toLocaleString()}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full border ${stockBadgeClass}`}
-                      >
-                        {stockStatusText}
-                      </span>
+                  {/* Stock Level, Status Chip & Health Progress */}
+                  <td style={{ minWidth: 180 }}>
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-2">
+                        <Typography variant="body2" className="font-bold font-mono" color="text.primary">
+                          {currentStock.toLocaleString()}
+                        </Typography>
+                        <CustomChip
+                          round="true"
+                          size="small"
+                          variant="tonal"
+                          color={statusInfo.color}
+                          label={statusInfo.label}
+                          sx={{ height: 20, fontSize: "11px" }}
+                        />
+                      </div>
+                      <LinearProgress
+                        variant="determinate"
+                        color={statusInfo.color}
+                        value={statusInfo.progressValue}
+                        sx={{ height: 5, borderRadius: 3, maxWidth: 140 }}
+                      />
                     </div>
                   </td>
 
                   {/* Unit */}
-                  <td className="py-3.5 px-3 text-gray-600 dark:text-gray-400 font-semibold">
-                    {item.unit}
+                  <td>
+                    <Typography variant="body2" color="text.secondary" className="font-medium">
+                      {item.unit}
+                    </Typography>
                   </td>
 
-                  {/* Cost per unit */}
-                  <td className="py-3.5 px-4 text-right font-mono text-gray-600 dark:text-gray-300">
-                    {cost.toLocaleString()} ₭
+                  {/* Cost Per Unit */}
+                  <td className="text-right">
+                    <Typography variant="body2" color="text.secondary" className="font-mono">
+                      {cost.toLocaleString()} ₭
+                    </Typography>
                   </td>
 
-                  {/* Total stock value */}
-                  <td className="py-3.5 px-4 text-right font-bold text-gray-900 dark:text-white font-mono">
-                    {totalValue.toLocaleString()} ₭
+                  {/* Total Value */}
+                  <td className="text-right">
+                    <Typography variant="body2" className="font-bold font-mono" color="text.primary">
+                      {totalValue.toLocaleString()} ₭
+                    </Typography>
                   </td>
 
                   {/* Actions */}
-                  <td className="py-3.5 px-4 text-center">
-                    <div className="inline-flex items-center gap-1">
-                      {/* Quick Stock Adjustment */}
-                      <button
-                        type="button"
-                        onClick={() => setAdjustModalOpen(true, item)}
-                        className="p-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-900/60 transition-all"
-                        title={isLao ? "ປັບຍອດສະຕັອກ (Adjust Stock)" : "ปรับยอดสต็อก"}
-                      >
-                        <i className="tabler-arrows-up-down text-sm" />
-                      </button>
+                  <td className="text-center">
+                    <div className="inline-flex items-center gap-1.5">
+                      <Tooltip title={isLao ? "ປັບຍອດສະຕັອກ (Adjust Stock)" : "ปรับยอดสต็อก"}>
+                        <CustomIconButton
+                          size="small"
+                          variant="tonal"
+                          color="primary"
+                          onClick={() => setAdjustModalOpen(true, item)}
+                          aria-label="Adjust stock"
+                        >
+                          <i className="tabler-arrows-up-down text-base" />
+                        </CustomIconButton>
+                      </Tooltip>
 
-                      {/* View History */}
-                      <button
-                        type="button"
-                        onClick={() => setHistoryModalOpen(true, item)}
-                        className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-all"
-                        title={isLao ? "ເບິ່ງປະຫວັດເຂົ້າ-ອອກ (History)" : "ดูประวัติเคลื่อนไหว"}
-                      >
-                        <i className="tabler-history text-sm" />
-                      </button>
+                      <Tooltip title={isLao ? "ເບິ່ງປະຫວັດເຂົ້າ-ອອກ (History)" : "ดูประวัติเคลื่อนไหว"}>
+                        <CustomIconButton
+                          size="small"
+                          variant="tonal"
+                          color="info"
+                          onClick={() => setHistoryModalOpen(true, item)}
+                          aria-label="Stock history"
+                        >
+                          <i className="tabler-history text-base" />
+                        </CustomIconButton>
+                      </Tooltip>
 
-                      {/* Edit */}
-                      <button
-                        type="button"
-                        onClick={() => setEditModalOpen(true, item)}
-                        className="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300 dark:hover:bg-gray-600 transition-all"
-                        title={isLao ? "ແກ້ໄຂ (Edit)" : "แก้ไข"}
-                      >
-                        <i className="tabler-edit text-sm" />
-                      </button>
+                      <Tooltip title={isLao ? "ແກ້ໄຂ (Edit)" : "แก้ไข"}>
+                        <CustomIconButton
+                          size="small"
+                          variant="tonal"
+                          color="warning"
+                          onClick={() => setEditModalOpen(true, item)}
+                          aria-label="Edit item"
+                        >
+                          <i className="tabler-edit text-base" />
+                        </CustomIconButton>
+                      </Tooltip>
 
-                      {/* Delete */}
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item)}
-                        className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 dark:hover:bg-rose-900/60 transition-all"
-                        title={isLao ? "ລົບ (Delete)" : "ลบ"}
-                      >
-                        <i className="tabler-trash text-sm" />
-                      </button>
+                      <Tooltip title={isLao ? "ລົບ (Delete)" : "ลบ"}>
+                        <CustomIconButton
+                          size="small"
+                          variant="tonal"
+                          color="error"
+                          onClick={() => handleDelete(item)}
+                          aria-label="Delete item"
+                        >
+                          <i className="tabler-trash text-base" />
+                        </CustomIconButton>
+                      </Tooltip>
                     </div>
                   </td>
                 </tr>
@@ -225,7 +338,7 @@ export const TableComponent: React.FC<{ props: InventoryListProps }> = ({ props 
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };
 

@@ -1,15 +1,37 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
+
+// MUI Imports
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import Breadcrumbs from "@mui/material/Breadcrumbs";
+import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
+import Tab from "@mui/material/Tab";
+import TabContext from "@mui/lab/TabContext";
+
+// Vuexy Components
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+import CustomTextField from "@core/components/mui/TextField";
+import CustomTabList from "@core/components/mui/TabList";
+
+// Store & Types
 import { useInventoryStore } from "../../store/inventoryStore";
 import { InventoryListProps } from "../../type/inventoryType";
 
-export const HeaderComponent: React.FC<{ props: InventoryListProps; onRefresh: () => void }> = ({
-  props,
-  onRefresh,
-}) => {
-  const { lang } = props;
-  const isLao = lang === "la";
+interface HeaderComponentProps {
+  props: InventoryListProps;
+  totalCount: number;
+}
+
+export const HeaderComponent: React.FC<HeaderComponentProps> = ({ props, totalCount }) => {
+  const { lang, dictionary: dic } = props;
+  const isLao = lang.startsWith("la");
 
   const {
     selectedCategory,
@@ -17,96 +39,153 @@ export const HeaderComponent: React.FC<{ props: InventoryListProps; onRefresh: (
     searchKeyword,
     setSearchKeyword,
     setCreateModalOpen,
-    lowStockItems,
-    loading,
   } = useInventoryStore();
 
   const categories = [
     { id: "all", name: isLao ? "ທັງໝົດ (All)" : "ทั้งหมด" },
-    { id: "meat", name: isLao ? "ຊີ້ນ / ຊີ້ນສັດ (Meat)" : "เนื้อสัตว์" },
+    { id: "meat", name: isLao ? "ຊີ້ນສັດ (Meat)" : "เนื้อสัตว์" },
     { id: "seafood", name: isLao ? "ອາຫານທະເລ (Seafood)" : "อาหารทะเล" },
-    { id: "vegetable", name: isLao ? "ຜັກ & ໝາກໄມ້ (Vegetables)" : "ผัก & ผลไม้" },
-    { id: "seasoning", name: isLao ? "ເຄື່ອງປຸງ & ຊອດ (Seasoning)" : "เครื่องปรุง & ซอส" },
-    { id: "beverage", name: isLao ? "ເຄື່ອງດື່ມ (Beverage)" : "เครื่องดื่ม" },
-    { id: "dry_food", name: isLao ? "ອາຫານແຫ້ງ (Dry Food)" : "อาหารแห้ง" },
-    { id: "packaging", name: isLao ? "ກ່ອງ & ຖົງ (Packaging)" : "บรรจุภัณฑ์" },
+    { id: "vegetable", name: isLao ? "ຜັກ & ໝາກໄມ້" : "ผัก & ผลไม้" },
+    { id: "seasoning", name: isLao ? "ເຄື່ອງປຸງ & ຊອດ" : "เครื่องปรุง & ซอส" },
+    { id: "beverage", name: isLao ? "ເຄື່ອງດື່ມ" : "เครื่องดื่ม" },
+    { id: "dry_food", name: isLao ? "ອາຫານແຫ້ງ" : "อาหารแห้ง" },
+    { id: "packaging", name: isLao ? "ກ່ອງ & ຖົງ" : "บรรจุภัณฑ์" },
   ];
 
+  const getBreadcrumbHome = (): string => {
+    if (dic?.pageBreadcrumbs?.homePage) {
+      return dic.pageBreadcrumbs.homePage;
+    }
+    if (isLao) return "ໜ້າຫຼັກ";
+    return "หน้าหลัก";
+  };
+
+  const getPageTitle = (): string => {
+    if (isLao) return "ຈັດການສາງ & ວັດຖຸດິບ (Inventory)";
+    return "จัดการคลังสินค้า & วัตถุดิบ (Inventory)";
+  };
+
+  const getPageSubtitle = (): string => {
+    if (isLao) {
+      return "ກວດສອບສະຕັອກຄົງເຫຼືອ, ຮັບເຄື່ອງເຂົ້າສາງ ແລະ ຕັດສະຕັອກອັດຕະໂນມັດຈາກການຂາຍ";
+    }
+    return "ตรวจสอบสต็อกคงเหลือ, รับสินค้าเข้าคลัง และตัดสต็อกอัตโนมัติตามสูตรอาหาร";
+  };
+
+  const handleCategoryTabChange = (_: React.SyntheticEvent, newValue: string) => {
+    setSelectedCategory(newValue);
+  };
+
   return (
-    <div className="bg-white dark:bg-gray-800 p-4 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-xs space-y-3.5">
-      {/* Top row: Title, Search, and Action Buttons */}
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        {/* Title and Badge */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl">
-            <i className="tabler-packages" />
+    <Card>
+      <CardContent className="flex flex-col gap-4 p-5">
+        {/* Top Row: Breadcrumbs, Title & Primary Action */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-col gap-2">
+            <Breadcrumbs
+              separator={<span style={{ margin: "0 8px" }}>›</span>}
+              aria-label="breadcrumb"
+            >
+              <Link
+                className="text-textSecondary hover:underline hover:underline-offset-1 text-sm"
+                href={`/${lang}`}
+              >
+                {getBreadcrumbHome()}
+              </Link>
+              <Typography color="text.primary" className="font-semibold text-sm">
+                {getPageTitle()}
+              </Typography>
+            </Breadcrumbs>
+
+            <div className="flex items-center gap-3">
+              <CustomAvatar skin="light" variant="rounded" color="primary" size={46}>
+                <i className="tabler-packages text-[26px]" />
+              </CustomAvatar>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Typography variant="h4" className="font-bold">
+                    {getPageTitle()}
+                  </Typography>
+                  <CustomChip
+                    round="true"
+                    size="small"
+                    variant="tonal"
+                    color="primary"
+                    label={
+                      isLao
+                        ? `${totalCount.toLocaleString()} ລາຍການ`
+                        : `${totalCount.toLocaleString()} รายการ`
+                    }
+                  />
+                </div>
+                <Typography variant="body2" color="text.secondary">
+                  {getPageSubtitle()}
+                </Typography>
+              </div>
+            </div>
           </div>
-          <div>
-            <h2 className="text-lg font-black text-gray-900 dark:text-white leading-tight">
-              {isLao ? "ຈັດການສາງ & ວັດຖຸດິບ (Inventory Management)" : "จัดการคลังสินค้า & วัตถุดิบ"}
-            </h2>
-            <p className="text-xs text-gray-500">
-              {isLao
-                ? "ກວດສອບສະຕັອກ, ຮັບເຄື່ອງເຂົ້າ, ຕັດສະຕັອກອັດຕະໂນມັດຈາກການຂາຍ"
-                : "ตรวจสอบสต็อกคงเหลือ, ปรับยอด, และตัดสต็อกอัตโนมัติตามสูตรอาหาร"}
-            </p>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => setCreateModalOpen(true)}
+              startIcon={<i className="tabler-plus" />}
+            >
+              {isLao ? "ເພີ່ມວັດຖຸດິບໃໝ່" : "เพิ่มวัตถุดิบใหม่"}
+            </Button>
           </div>
         </div>
 
-        {/* Actions: Add New Button */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-xs transition-all flex items-center gap-1.5"
-          >
-            <i className="tabler-plus text-base" />
-            <span>{isLao ? "ເພີ່ມວັດຖຸດິບໃໝ່" : "เพิ่มวัตถุดิบใหม่"}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Second row: Search & Category Filter Pills */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1 border-t border-gray-100 dark:border-gray-700/60">
-        {/* Search Input */}
-        <div className="relative w-full lg:w-72">
-          <i className="tabler-search absolute left-3 top-2.5 text-gray-400 text-sm" />
-          <input
-            type="text"
+        {/* Bottom Row: Search Input & Vuexy Pill Category Tabs */}
+        <div className="pt-3 border-t border-divider flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <CustomTextField
+            size="small"
             value={searchKeyword}
             onChange={(e) => setSearchKeyword(e.target.value)}
-            placeholder={isLao ? "ຄົ້ນຫາຊື່ວັດຖຸດິບ ຫຼື SKU..." : "ค้นหาชื่อวัตถุดิบ หรือ SKU..."}
-            className="w-full pl-9 pr-3 py-1.5 text-xs bg-gray-50 dark:bg-gray-900/60 border border-gray-200 dark:border-gray-700 rounded-xl outline-none focus:border-blue-500 transition-all"
+            placeholder={
+              isLao ? "ຄົ້ນຫາຊື່ວັດຖຸດິບ ຫຼື SKU..." : "ค้นหาชื่อวัตถุดิบ หรือ SKU..."
+            }
+            sx={{ minWidth: { xs: "100%", lg: 280 } }}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <i className="tabler-search text-base text-textSecondary" />
+                </InputAdornment>
+              ),
+              endAdornment: searchKeyword ? (
+                <InputAdornment position="end">
+                  <IconButton
+                    size="small"
+                    onClick={() => setSearchKeyword("")}
+                    aria-label="Clear search"
+                  >
+                    <i className="tabler-x text-sm" />
+                  </IconButton>
+                </InputAdornment>
+              ) : undefined,
+            }}
           />
-          {searchKeyword && (
-            <button
-              onClick={() => setSearchKeyword("")}
-              className="absolute right-2.5 top-2 text-gray-400 hover:text-gray-600 text-xs"
-            >
-              ✕
-            </button>
-          )}
-        </div>
 
-        {/* Category Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setSelectedCategory(cat.id)}
-              className={`px-3 py-1 text-xs font-medium rounded-lg whitespace-nowrap transition-all ${
-                selectedCategory === cat.id
-                  ? "bg-blue-600 text-white font-bold shadow-xs"
-                  : "bg-gray-100 dark:bg-gray-700/70 text-gray-600 dark:text-gray-300 hover:bg-gray-200"
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
+          <div className="min-w-0 flex-1 flex lg:justify-end">
+            <TabContext value={selectedCategory}>
+              <CustomTabList
+                pill="true"
+                color="primary"
+                variant="scrollable"
+                scrollButtons="auto"
+                onChange={handleCategoryTabChange}
+                aria-label="Inventory Category Tabs"
+              >
+                {categories.map((cat) => (
+                  <Tab key={cat.id} value={cat.id} label={cat.name} />
+                ))}
+              </CustomTabList>
+            </TabContext>
+          </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 

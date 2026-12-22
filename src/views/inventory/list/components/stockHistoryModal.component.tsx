@@ -2,13 +2,30 @@
 
 import React, { useEffect } from "react";
 import { useLazyQuery } from "@apollo/client";
+
+// MUI Imports
+import Dialog from "@mui/material/Dialog";
+import DialogTitle from "@mui/material/DialogTitle";
+import DialogContent from "@mui/material/DialogContent";
+import DialogActions from "@mui/material/DialogActions";
+import Typography from "@mui/material/Typography";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+
+// Vuexy Components & Styles
+import CustomAvatar from "@core/components/mui/Avatar";
+import CustomChip from "@core/components/mui/Chip";
+import CustomIconButton from "@core/components/mui/IconButton";
+import tableStyles from "@core/styles/table.module.css";
+
+// Store, Queries & Types
 import { useInventoryStore } from "../../store/inventoryStore";
 import { InventoryListProps } from "../../type/inventoryType";
 import { LOAD_STOCK_HISTORY } from "@/gql/queries/inventory";
 
 export const StockHistoryModalComponent: React.FC<{ props: InventoryListProps }> = ({ props }) => {
   const { lang } = props;
-  const isLao = lang === "la";
+  const isLao = lang.startsWith("la");
 
   const {
     isHistoryModalOpen,
@@ -35,145 +52,181 @@ export const StockHistoryModalComponent: React.FC<{ props: InventoryListProps }>
     }
   }, [isHistoryModalOpen, selectedItem, loadHistoryCall, loadStockHistoryAPI]);
 
-  if (!isHistoryModalOpen || !selectedItem) return null;
+  const isOpen = isHistoryModalOpen && Boolean(selectedItem);
+
+  const handleClose = () => {
+    setHistoryModalOpen(false);
+  };
+
+  const getTransactionMeta = (
+    txType: string
+  ): { color: "success" | "primary" | "error" | "info" | "secondary"; label: string } => {
+    if (txType === "IN") {
+      return {
+        color: "success",
+        label: isLao ? "ຮັບເຂົ້າ (Stock In)" : "รับเข้า",
+      };
+    }
+    if (txType === "OUT_SALE") {
+      return {
+        color: "primary",
+        label: isLao ? "ຕັດຂາຍ POS (Sale)" : "ตัดขาย POS",
+      };
+    }
+    if (txType === "WASTE") {
+      return {
+        color: "error",
+        label: isLao ? "ຂອງເສຍ (Waste)" : "ของเสีย/ทิ้ง",
+      };
+    }
+    if (txType === "ADJUSTMENT") {
+      return {
+        color: "info",
+        label: isLao ? "ປັບຍອດນັບຈິງ" : "ปรับยอดตรวจนับ",
+      };
+    }
+    return { color: "secondary", label: txType };
+  };
+
+  const getQtyTextColor = (qtyNum: number): "success.main" | "error.main" | "text.secondary" => {
+    if (qtyNum > 0) return "success.main";
+    if (qtyNum < 0) return "error.main";
+    return "text.secondary";
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden border border-gray-100 dark:border-gray-700 flex flex-col max-h-[85vh]">
-        {/* Header */}
-        <div className="px-6 py-4 bg-gradient-to-r from-blue-700 to-indigo-800 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-lg">
-              <i className="tabler-history" />
-            </div>
-            <div>
-              <h3 className="font-bold text-base leading-tight">
-                {isLao ? "ປະຫວັດການເຄື່ອນໄຫວສະຕັອກ" : "ประวัติการเคลื่อนไหวสต็อก"}
-              </h3>
-              <p className="text-xs text-blue-100">
-                {selectedItem.name} • SKU: {selectedItem.sku || "-"}
-              </p>
+    <Dialog open={isOpen} onClose={handleClose} maxWidth="md" fullWidth>
+      <DialogTitle className="flex items-center justify-between gap-3 py-4 px-6">
+        <div className="flex items-center gap-3">
+          <CustomAvatar skin="light" variant="rounded" color="info" size={40}>
+            <i className="tabler-history text-xl" />
+          </CustomAvatar>
+          <div>
+            <Typography variant="h6" className="font-bold leading-tight">
+              {isLao ? "ປະຫວັດການເຄື່ອນໄຫວສະຕັອກ" : "ประวัติการเคลื่อนไหวสต็อก"}
+            </Typography>
+            <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+              <Typography variant="caption" color="text.secondary">
+                {selectedItem?.name}
+              </Typography>
+              {selectedItem?.sku && (
+                <CustomChip
+                  round="true"
+                  size="small"
+                  variant="tonal"
+                  color="secondary"
+                  label={`SKU: ${selectedItem.sku}`}
+                  sx={{ height: 18, fontSize: "10px" }}
+                />
+              )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setHistoryModalOpen(false)}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center text-sm transition-all"
-          >
-            ✕
-          </button>
         </div>
 
-        {/* Content Table */}
-        <div className="p-6 overflow-y-auto flex-1">
-          {historyLoading ? (
-            <div className="py-12 flex flex-col items-center justify-center text-gray-400">
-              <i className="tabler-loader animate-spin text-3xl mb-2 text-blue-500" />
-              <p className="text-xs">{isLao ? "ກຳລັງໂຫຼດປະຫວັດ..." : "กำลังโหลดประวัติ..."}</p>
-            </div>
-          ) : stockHistory.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center text-gray-400 text-center">
-              <i className="tabler-clock-off text-4xl mb-2 text-gray-300 dark:text-gray-600" />
-              <p className="text-xs font-semibold">
-                {isLao ? "ຍັງບໍ່ມີປະຫວັດການເຄື່ອນໄຫວສຳລັບລາຍການນີ້" : "ยังไม่มีประวัติการเคลื่อนไหวสต็อก"}
-              </p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-gray-50 dark:bg-gray-900/60 border-b border-gray-200 dark:border-gray-700 text-gray-500 text-[11px] font-bold uppercase">
-                    <th className="py-2.5 px-3">{isLao ? "ວັນທີ & ເວລາ" : "วันเวลา"}</th>
-                    <th className="py-2.5 px-3">{isLao ? "ປະເພດ" : "ประเภท"}</th>
-                    <th className="py-2.5 px-3 text-right">{isLao ? "ຈຳນວນ" : "จำนวน"}</th>
-                    <th className="py-2.5 px-3 text-right">{isLao ? "ຍອດຄົງເຫຼືອ" : "คงเหลือ"}</th>
-                    <th className="py-2.5 px-3">{isLao ? "ໝາຍເຫດ / ອ້າງອີງ" : "หมายเหตุ / อ้างอิง"}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100 dark:divide-gray-700/60 font-medium">
-                  {stockHistory.map((tx) => {
-                    let typeBadgeClass = "bg-gray-100 text-gray-700 border-gray-300";
-                    let typeLabel = tx.type;
+        <CustomIconButton
+          size="small"
+          variant="tonal"
+          color="secondary"
+          onClick={handleClose}
+          aria-label="Close dialog"
+        >
+          <i className="tabler-x text-base" />
+        </CustomIconButton>
+      </DialogTitle>
 
-                    if (tx.type === "IN") {
-                      typeBadgeClass = "bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950/40 dark:text-emerald-300";
-                      typeLabel = isLao ? "ຮັບເຂົ້າ (Stock In)" : "รับเข้า";
-                    } else if (tx.type === "OUT_SALE") {
-                      typeBadgeClass = "bg-blue-50 text-blue-700 border-blue-300 dark:bg-blue-950/40 dark:text-blue-300";
-                      typeLabel = isLao ? "ຕັດຂາຍ POS (Sale)" : "ตัดขาย POS";
-                    } else if (tx.type === "WASTE") {
-                      typeBadgeClass = "bg-rose-50 text-rose-700 border-rose-300 dark:bg-rose-950/40 dark:text-rose-300";
-                      typeLabel = isLao ? "ຂອງເສຍ (Waste)" : "ของเสีย/ทิ้ง";
-                    } else if (tx.type === "ADJUSTMENT") {
-                      typeBadgeClass = "bg-purple-50 text-purple-700 border-purple-300 dark:bg-purple-950/40 dark:text-purple-300";
-                      typeLabel = isLao ? "ປັບຍອດນັບຈິງ" : "ปรับยอดตรวจนับ";
-                    }
+      <DialogContent dividers className="p-0">
+        {historyLoading ? (
+          <div className="py-14 flex flex-col items-center justify-center gap-3">
+            <CircularProgress size={36} color="primary" />
+            <Typography variant="body2" color="text.secondary">
+              {isLao ? "ກຳລັງໂຫຼດປະຫວັດ..." : "กำลังโหลดประวัติ..."}
+            </Typography>
+          </div>
+        ) : stockHistory.length === 0 ? (
+          <div className="py-14 flex flex-col items-center justify-center gap-3 text-center px-6">
+            <CustomAvatar skin="light" variant="rounded" color="secondary" size={52}>
+              <i className="tabler-clock-off text-2xl" />
+            </CustomAvatar>
+            <Typography variant="body2" color="text.secondary">
+              {isLao
+                ? "ຍັງບໍ່ມີປະຫວັດການເຄື່ອນໄຫວສຳລັບລາຍການນີ້"
+                : "ยังไม่มีประวัติการเคลื่อนไหวสต็อกสำหรับรายการนี้"}
+            </Typography>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className={tableStyles.table}>
+              <thead>
+                <tr>
+                  <th>{isLao ? "ວັນທີ & ເວລາ" : "วันเวลา"}</th>
+                  <th>{isLao ? "ປະເພດ" : "ประเภท"}</th>
+                  <th className="text-right">{isLao ? "ຈຳນວນ" : "จำนวน"}</th>
+                  <th className="text-right">{isLao ? "ຍອດຄົງເຫຼືອ" : "คงเหลือ"}</th>
+                  <th>{isLao ? "ໝາຍເຫດ / ອ້າງອີງ" : "หมายเหตุ / อ้างอิง"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockHistory.map((tx) => {
+                  const meta = getTransactionMeta(tx.type);
+                  const qtyNum = Number(tx.quantity) || 0;
+                  const qtyPrefix = qtyNum > 0 ? "+" : "";
+                  const refText = tx.note || tx.orderId;
 
-                    const qtyNum = Number(tx.quantity) || 0;
-                    let qtyPrefix = "";
-                    if (qtyNum > 0) {
-                      qtyPrefix = "+";
-                    }
-
-                    return (
-                      <tr key={tx._id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/30">
-                        {/* Timestamp */}
-                        <td className="py-3 px-3 text-gray-500 whitespace-nowrap">
+                  return (
+                    <tr key={tx._id}>
+                      <td className="whitespace-nowrap">
+                        <Typography variant="body2" color="text.secondary">
                           {tx.createdAt ? new Date(tx.createdAt).toLocaleString() : "-"}
-                        </td>
+                        </Typography>
+                      </td>
+                      <td>
+                        <CustomChip
+                          round="true"
+                          size="small"
+                          variant="tonal"
+                          color={meta.color}
+                          label={meta.label}
+                        />
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <Typography
+                          variant="body2"
+                          className="font-bold font-mono"
+                          color={getQtyTextColor(qtyNum)}
+                        >
+                          {qtyPrefix}
+                          {qtyNum.toLocaleString()} {selectedItem?.unit}
+                        </Typography>
+                      </td>
+                      <td className="text-right whitespace-nowrap">
+                        <Typography variant="body2" className="font-bold font-mono" color="text.primary">
+                          {Number(tx.balanceAfter || 0).toLocaleString()} {selectedItem?.unit}
+                        </Typography>
+                      </td>
+                      <td>
+                        <Typography
+                          variant="body2"
+                          color="text.secondary"
+                          className="max-w-xs truncate"
+                        >
+                          {refText ? `Ref: ${refText}` : "-"}
+                        </Typography>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </DialogContent>
 
-                        {/* Type */}
-                        <td className="py-3 px-3">
-                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${typeBadgeClass}`}>
-                            {typeLabel}
-                          </span>
-                        </td>
-
-                        {/* Quantity change */}
-                        <td className="py-3 px-3 text-right font-bold font-mono">
-                          <span
-                            className={
-                              qtyNum > 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : qtyNum < 0
-                                ? "text-rose-600 dark:text-rose-400"
-                                : "text-gray-600"
-                            }
-                          >
-                            {qtyPrefix}{qtyNum.toLocaleString()} {selectedItem.unit}
-                          </span>
-                        </td>
-
-                        {/* Balance After */}
-                        <td className="py-3 px-3 text-right font-extrabold font-mono text-gray-900 dark:text-white">
-                          {Number(tx.balanceAfter || 0).toLocaleString()} {selectedItem.unit}
-                        </td>
-
-                        {/* Note */}
-                        <td className="py-3 px-3 text-gray-500 text-[11px] max-w-xs truncate">
-                          {tx.note || tx.orderId ? `Ref: ${tx.note || tx.orderId}` : "-"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 bg-gray-50 dark:bg-gray-900 border-t border-gray-100 dark:border-gray-700 flex justify-end">
-          <button
-            type="button"
-            onClick={() => setHistoryModalOpen(false)}
-            className="px-5 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 text-xs font-bold rounded-xl transition-all"
-          >
-            {isLao ? "ປິດ (Close)" : "ปิด"}
-          </button>
-        </div>
-      </div>
-    </div>
+      <DialogActions className="p-4 px-6">
+        <Button type="button" variant="tonal" color="secondary" onClick={handleClose}>
+          {isLao ? "ປິດ (Close)" : "ปิด"}
+        </Button>
+      </DialogActions>
+    </Dialog>
   );
 };
 
