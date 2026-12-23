@@ -127,6 +127,7 @@ export const InventoryModalComponent: React.FC<{ props: InventoryListProps }> = 
     { id: "beverage", name: isLao ? "ເຄື່ອງດື່ມ (Beverage)" : "เครื่องดื่ม (Beverage)" },
     { id: "dry_food", name: isLao ? "ອາຫານແຫ້ງ (Dry Food)" : "อาหารแห้ง (Dry Food)" },
     { id: "packaging", name: isLao ? "ກ່ອງ & ຖົງ (Packaging)" : "บรรจุภัณฑ์ (Packaging)" },
+    { id: "other", name: isLao ? "ອື່ນໆ & ຂອງໃຊ້ (Other)" : "อื่นๆ & ของใช้ (Other)" },
   ];
 
   const commonUnits = ["kg", "g", "l", "ml", "pcs", "bottle", "can", "pack", "box"];

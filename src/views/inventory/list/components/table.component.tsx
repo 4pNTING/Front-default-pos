@@ -48,6 +48,7 @@ export const TableComponent: React.FC<{ props: InventoryListProps }> = ({ props 
       beverage: { la: "ເຄື່ອງດື່ມ", th: "เครื่องดื่ม" },
       dry_food: { la: "ອາຫານແຫ້ງ", th: "อาหารแห้ง" },
       packaging: { la: "ກ່ອງ & ຖົງ", th: "บรรจุภัณฑ์" },
+      other: { la: "ອື່ນໆ & ຂອງໃຊ້", th: "อื่นๆ & ของใช้" },
     };
     if (category && map[category]) {
       return isLao ? map[category].la : map[category].th;

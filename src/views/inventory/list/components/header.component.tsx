@@ -50,6 +50,7 @@ export const HeaderComponent: React.FC<HeaderComponentProps> = ({ props, totalCo
     { id: "beverage", name: isLao ? "ເຄື່ອງດື່ມ" : "เครื่องดื่ม" },
     { id: "dry_food", name: isLao ? "ອາຫານແຫ້ງ" : "อาหารแห้ง" },
     { id: "packaging", name: isLao ? "ກ່ອງ & ຖົງ" : "บรรจุภัณฑ์" },
+    { id: "other", name: isLao ? "ອື່ນໆ & ຂອງໃຊ້" : "อื่นๆ & ของใช้" },
   ];
 
   const getBreadcrumbHome = (): string => {
